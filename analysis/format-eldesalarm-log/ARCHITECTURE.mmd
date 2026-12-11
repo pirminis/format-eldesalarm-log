@@ -1,0 +1,32 @@
+graph TD
+  subgraph External
+    TM[Tampermonkey]
+    PAGE[getlog view page body]
+    GH[GitHub master raw file]
+  end
+  subgraph Runtime["format-eldesalarm-log.user.js"]
+    D1[D1 Metadata and deployment :1-10]
+    D2[D2 Bootstrap and input :12-26]
+    D3[D3 Line joining :28-42]
+    D4[D4 Entry parsing :44-57, :101-103]
+    D5[D5 Sorting :59, :105-115]
+    D6[D6 Rendering :61-97]
+  end
+  subgraph Test["test/"]
+    D7[D7 node:test harness]
+    FX[fixtures/gate.log]
+  end
+  GH -->|updateURL / downloadURL| TM
+  TM -->|"@match"| D1
+  D1 --> D2
+  PAGE -->|body.innerText| D2
+  D2 -->|lines, skipLineJoinPattern| D3
+  D3 -->|normalizedLines| D4
+  D2 -->|callPattern, userAddedPattern| D4
+  D4 -->|linesForSorting| D5
+  D5 -->|sorted linesForSorting| D6
+  D2 -->|body| D6
+  D6 -->|body.innerHTML| PAGE
+  D7 -->|fake document via new Function| D2
+  D6 -->|row HTML read back by regex| D7
+  FX -.->|not used by any test yet| D7
