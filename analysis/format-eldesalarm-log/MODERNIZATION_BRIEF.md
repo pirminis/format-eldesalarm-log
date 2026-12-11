@@ -4,6 +4,10 @@ Written 2026-12-11. Inputs (all 2026-12-11): `INTENT.md` 18:17 EET, `ASSESSMENT.
 18:56 EET, `PREFLIGHT.md` 19:09 EET, `RULE_REVIEWS.json` 19:11 EET, `topology.json` 19:14 EET (module ids renamed
 from `mod:<name>` to `<name>`; content unchanged).
 
+**What reaches `master`:** only the userscript, fixes, tests and their test data, never the files under
+`analysis/` or `modernized/` (owner's rule, 2026-12-11; see `INTENT.md`). Each phase's release is a clean PR from
+`origin/master`. Its tests read only `test/`. "Released on `master`" below means that PR is merged.
+
 **How to steer this plan:** edit this file. The build commands treat every entry and exit criterion as binding. They
 may tick a box or add a note, but never reword a criterion; a change they want goes on a `Proposed revision:` line for
 you. An edited criterion is honored; a chat message is not.
@@ -111,6 +115,7 @@ Exit criteria:
   Note: shows only the solid red alert, canvas variant 1, picked by the owner.
 - [x] The table keeps the RULE-014 layout: header `Date (Europe/Vilnius) | Text | Phone number`, monospace font, 1px solid black borders, 3px 8px padding
 - [ ] `format-eldesalarm-log.user.js` on `master` has the new rendering and an `@version` above 0.0.6, merged by the owner
+  Note: the clean release PR is #6 (`safe-rendering`): userscript, tests and test data only. Not merged yet.
 - [x] The owner opened a real log page with the new version and saw the full table
   Note: confirmed by the owner 2026-12-11: "looks right".
 

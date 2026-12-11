@@ -24,6 +24,14 @@ Answers, word for word:
 - What must stay true? "Behavior matches exactly,Fix known bugs as we go"
 - Where is the code? "This folder (Recommended)"
 
+Added 2026-12-11, in the owner's words: "i don't want to merge any markdown and related files from modernization, I
+only want to merge actual changes, bugfixes, improvements, tests". So a PR to `master` carries only the userscript,
+fixes, tests and the test data they read. Everything under `analysis/` and `modernized/` stays on the modernization
+branch and is never merged. Each phase gets a clean branch from `origin/master` with its code and tests ported, and
+its tests must read nothing outside the repository's own code and `test/`. Phase 1 shipped that way as
+[#6](https://github.com/pirminis/format-eldesalarm-log/pull/6). The analysis PR #4 was closed unmerged, and #5 stays
+open, unmerged, as the record of Phase 1's modernization work.
+
 ## Open items
 
 - "Behavior matches exactly" and "Fix known bugs as we go" pull against each other. Working rule until someone says
