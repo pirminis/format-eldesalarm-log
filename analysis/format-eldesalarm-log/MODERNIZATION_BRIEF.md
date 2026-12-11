@@ -99,7 +99,8 @@ Scale: S
 Risk: Medium; (1) escaping changes how a label with `<` or `&` looks, mitigated by golden rows that must stay identical on both fixtures, which hold no markup; (2) the real page may differ from the test harness, mitigated by checking the real page by hand before the merge.
 Entry criteria:
 - [ ] `node --version` prints v26 on this machine
-- [ ] Golden rows recorded: today's script run on `test/fixtures/gate.log` and `test/fixtures/gate-large.log` (CRLF turned into LF, as a browser does) gives 1,400 and 2,957 rows, saved under `analysis/format-eldesalarm-log/baseline/`
+- [x] Golden rows recorded: today's script run on `test/fixtures/gate.log` and `test/fixtures/gate-large.log` (CRLF turned into LF, as a browser does) gives 1,400 and 2,957 rows, saved under `analysis/format-eldesalarm-log/baseline/`
+  Note: recorded 2026-12-11 with Node v23.7.0; see `baseline/README.md`.
 - [ ] Section 7 says what the page shows when no entry is recognized (RULE-013)
 Exit criteria:
 - [ ] Both fixtures render the same rows as the golden rows, cell for cell
@@ -229,6 +230,9 @@ choice for Phase 1's plan, and it must not add a dependency to the userscript it
 ## 8. Approval Block
 
 ```
-Approved by: ________________  Date: __________
-Approval covers: Phase 1 only | Full plan
+Approved by: pirminis (in chat)  Date: 2026-12-11
+Approval covers: Full plan
 ```
+
+Approval does not lift any entry criterion: each phase still starts only when its boxes are ticked, and the
+section 7 questions that block it are answered.
