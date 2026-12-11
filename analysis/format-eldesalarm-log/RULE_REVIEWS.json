@@ -14,7 +14,7 @@
     "RULE-010": { "verdict": "confirmed", "at": "2026-12-11T19:06:46+02:00", "title": "Denied gate calls appear in the report, marked only by their text" },
     "RULE-011": { "verdict": "confirmed", "at": "2026-12-11T19:06:46+02:00", "title": "Installed copies update only from the master-branch file when its version number rises" },
     "RULE-012": { "verdict": "wrong", "at": "2026-12-11T19:06:46+02:00", "title": "Which log events appear in the access report" },
-    "RULE-013": { "verdict": "wrong", "at": "2026-12-11T19:11:15+02:00", "title": "Formatted table replaces the whole page and shows log text verbatim" },
+    "RULE-013": { "verdict": "wrong", "at": "2026-12-11T19:24:51+02:00", "title": "Formatted table replaces the whole page and shows log text verbatim", "note": "it should say what's the problem only" },
     "RULE-014": { "verdict": "confirmed", "at": "2026-12-11T19:11:15+02:00", "title": "Replace the log page with a three-column table" },
     "RULE-015": { "verdict": "confirmed", "at": "2026-12-11T19:11:15+02:00", "title": "The formatter runs only on the Eldes gates device-log view page" }
   }

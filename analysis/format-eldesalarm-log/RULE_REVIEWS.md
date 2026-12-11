@@ -22,6 +22,6 @@ Totals: 8 confirmed, 5 wrong, 2 discuss.
 | RULE-010 | confirmed | 2026-12-11T19:06:46+02:00 | Denied gate calls appear in the report, marked only by their text | |
 | RULE-011 | confirmed | 2026-12-11T19:06:46+02:00 | Installed copies update only from the master-branch file when its version number rises | |
 | RULE-012 | wrong | 2026-12-11T19:06:46+02:00 | Which log events appear in the access report | |
-| RULE-013 | wrong | 2026-12-11T19:11:15+02:00 | Formatted table replaces the whole page and shows log text verbatim | |
+| RULE-013 | wrong | 2026-12-11T19:24:51+02:00 | Formatted table replaces the whole page and shows log text verbatim | it should say what's the problem only (asked: what the page shows when no entry is recognized) |
 | RULE-014 | confirmed | 2026-12-11T19:11:15+02:00 | Replace the log page with a three-column table | |
 | RULE-015 | confirmed | 2026-12-11T19:11:15+02:00 | The formatter runs only on the Eldes gates device-log view page | |

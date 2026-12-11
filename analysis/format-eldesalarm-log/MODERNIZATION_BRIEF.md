@@ -102,7 +102,7 @@ Entry criteria:
   Note: v26.15.0, installed with asdf and pinned by `.tool-versions` in the repository, 2026-12-11.
 - [x] Golden rows recorded: today's script run on `test/fixtures/gate.log` and `test/fixtures/gate-large.log` (CRLF turned into LF, as a browser does) gives 1,400 and 2,957 rows, saved under `analysis/format-eldesalarm-log/baseline/`
   Note: recorded 2026-12-11 with Node v23.7.0; see `baseline/README.md`.
-- [ ] Section 7 says what the page shows when no entry is recognized (RULE-013)
+- [x] Section 7 says what the page shows when no entry is recognized (RULE-013)
 Exit criteria:
 - [ ] Both fixtures render the same rows as the golden rows, cell for cell
 - [ ] A test shows a user label `<img src=x onerror=alert(1)>` appears as literal text and creates no element
@@ -218,7 +218,8 @@ choice for Phase 1's plan, and it must not add a dependency to the userscript it
 - [ ] **Route:** approve `transform` (rewrite from the rules, same language) instead of the assessment's `uplift` (section 1).
 - [ ] **RULE-004 (P0, under discussion), blocks Phase 2.** Are `W:` and `Auth. failed` the only one-line entries the device writes? In 5,889 real lines from 2026-09 to 2026-12 they are the only ones. If yes, splitting at timestamps gives the same entries.
 - [ ] **RULE-008 (under discussion), blocks Phase 2.** Reviewer's note: "not sure. i think we log removals". Neither real log has a removal or any other `W:` entry. Should removals and other `W:` events appear as rows when they occur?
-- [ ] **RULE-013, blocks Phase 1.** When no entry is recognized, should the page keep the raw log untouched, or show a message above it?
+- [x] **RULE-013, blocks Phase 1.** When no entry is recognized, should the page keep the raw log untouched, or show a message above it?
+  Note: answered 2026-12-11: "it should say what's the problem only". Read as: the page shows only a short message saying what went wrong, with no table and no raw log. Phase 1's plan shows the exact wording for approval.
 - [ ] **RULE-012, blocks Phase 2.** How should skipped lines be shown: a count above the table, the lines themselves, or both?
 - [ ] **RULE-007, blocks Phase 2.** Should CRLF input simply work, and should a page that does not look like a log be left alone?
 - [ ] **RULE-001, blocks Phase 3.** In the hour repeated when clocks go back, the log has no offset to tell the two hours apart. Keep the device's own order within that hour, or something else?
