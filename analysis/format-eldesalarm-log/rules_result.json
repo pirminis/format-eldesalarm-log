@@ -1,0 +1,785 @@
+{
+  "system": "format-eldesalarm-log",
+  "mode": "lenses",
+  "rounds": 2,
+  "confirmedRules": [
+    {
+      "name": "Show log timestamps in device local time without time-zone conversion",
+      "category": "Calculation",
+      "priority": "P1",
+      "source": "format-eldesalarm-log.user.js:99-103 ; also format-eldesalarm-log.user.js:101-103 ; also format-eldesalarm-log.user.js:99-103",
+      "plainEnglish": "The date shown is the device's own timestamp with dots changed to dashes. No time-zone shift is applied, and the column is labelled as Europe/Vilnius time.",
+      "given": "A log entry stamped '2026.12.11 17:28:38'",
+      "when": "The entry is formatted",
+      "then": "The Date column shows '2026-12-11 17:28:38', the same clock time. The version before commit bea432c treated the stamp as UTC and showed '2026-12-11 19:28:38', 2 hours late in winter and 3 hours late in summer.",
+      "parameters": "Transformation: replace every '.' with '-'. The time part is untouched. Time-zone offset applied: none. Column label 'Date (Europe/Vilnius)' at line 86.",
+      "edgeCases": [
+        "The Vilnius label is only an assertion. Nothing checks the device's clock or zone.",
+        "The displayed time has no UTC offset. When clocks go back (for example on 2026-10-25), times from 03:00 to 03:59 happen twice and cannot be told apart.",
+        "Only dots are replaced, so a stamp in any other format would never get this far, because the recognition patterns require dots."
+      ],
+      "confidence": "Medium",
+      "smeQuestion": "Is every gate device whose log is viewed set to Europe/Vilnius local time, with daylight saving, or can a device run on UTC or another zone? The claim that the device logs in Vilnius time is stated only in the code comment at lines 99-100, not enforced by code. | Is every gate device's clock set to Europe/Vilnius local time, following summer and winter time changes, so that the 'Date (Europe/Vilnius)' label is always true? | Is the Eldes gate device clock set to Europe/Vilnius local time with automatic daylight-saving changes, on every device this report is used for? Should the report show the UTC offset (EET/EEST) so the repeated autumn hour is not ambiguous?"
+    },
+    {
+      "name": "Replace the log page with a three-column table",
+      "category": "Policy",
+      "priority": "P1",
+      "source": "format-eldesalarm-log.user.js:61-97 ; also format-eldesalarm-log.user.js:61-97",
+      "plainEnglish": "The whole page body is replaced by one table with the columns 'Date (Europe/Vilnius)', 'Text' and 'Phone number', with one row per recognized entry in sorted order.",
+      "given": "Three recognized, sorted entries",
+      "when": "The page is rendered",
+      "then": "The page shows only a table with the header row 'Date (Europe/Vilnius) | Text | Phone number' and three data rows, in monospace font, with 1px solid black collapsed borders and 3px 8px cell padding. The raw log text is no longer visible.",
+      "parameters": "Column headers at lines 86-88. Style: font-family monospace, border 1px solid black, padding 3px 8px, border-collapse collapse (lines 72-81).",
+      "edgeCases": [
+        "If no entry is recognized, the page shows an empty table with headers only. This includes an error page that happens to match the URL; its text is wiped.",
+        "There is no row count, total, paging or filtering.",
+        "Dropped entries are not mentioned on the page."
+      ],
+      "confidence": "High",
+      "suspectedDefect": "Values are put into innerHTML with no HTML escaping. The input is read through innerText, which decodes entities, so markup in a user name ('Opened by user:<name>(call' or 'W: User <name> [...]') is read as live HTML on gates.eldesalarms.com. For example, a name like <img src=x onerror=...> would run script in the operator's logged-in session. A plain '<' or '&' would garble the row. | Values go into the HTML without escaping (lines 64-66). A user name such as '<b>x</b>' in a 'W: User ... added' line is rendered as markup (verified). A crafted user name could therefore inject script into the operator's logged-in Eldes gates session. The report also gives no count or warning for dropped entries."
+    },
+    {
+      "name": "Raw log lines are grouped into entries of two lines, except warnings and failed authorizations",
+      "category": "Validation",
+      "priority": "P0",
+      "source": "format-eldesalarm-log.user.js:28-42 ; also format-eldesalarm-log.user.js:17-42 ; also format-eldesalarm-log.user.js:28-42",
+      "plainEnglish": "Each log entry is assumed to span exactly two lines that are glued together, except a line containing \"Auth. failed\" or \"W:\", which is a complete entry on its own; the pairing is decided by line position (odd/even), not by content.",
+      "given": "Page text lines: L0 '2026.12.11 17:28:38 Opened by user:p1-1(call', L1 'R:1):+37060000001', L2 '2026.11.25 18:47:39 Auth. failed user(call):+37000000040', L3 '2026.12.11 09:00:00 Opened by user(call', L4 'R:1):+37060000003', L5 '' (trailing newline)",
+      "when": "The script groups lines into entries",
+      "then": "Three entries result: '2026.12.11 17:28:38 Opened by user:p1-1(callR:1):+37060000001', '2026.11.25 18:47:39 Auth. failed user(call):+37000000040', '2026.12.11 09:00:00 Opened by user(callR:1):+37060000003'. Each one-line entry flips the odd/even pairing so the next two-line entry still pairs correctly.",
+      "parameters": "One-line markers: regex /(Auth\\. failed|W:)/ matched anywhere in the line (line 17); entry size 2 lines otherwise; lines split on '\\n' (line 21); loop stops at lines.length - 1, so the last line never starts an entry (line 28); joined lines are concatenated with no separator (line 41).",
+      "edgeCases": [
+        "Any other one-line entry, a blank line, or a three-line entry shifts the pairing and every later two-line entry is mis-joined and lost. Verified: one unknown one-line entry after the first entry dropped both following calls; a leading blank line produced 0 rows. Assessment reports 1,400 rows falling to 18-27 on the real log.",
+        "The marker is matched anywhere in the line, including inside a user label. Verified: a call whose label is 'W:x' produced 0 rows for the whole page.",
+        "A final one-line entry (Auth. failed or W:) with no trailing newline is never read (verified); a final two-line entry without trailing newline is kept (verified).",
+        "Joining adds no space, so '(call' + 'R:1)' shows as '(callR:1)' in the Text column (asserted by test/format-eldesalarm-log.test.js:34-35).",
+        "Two consecutive one-line entries flip the parity twice and pairing stays aligned.",
+        "Real fixture: 1,383 two-line calls, 15 one-line Auth. failed, 2 one-line W: user added; all 1,400 come out."
+      ],
+      "suspectedDefect": "Entries are paired by line number, not by content (a line starting with a timestamp begins an entry). One unexpected line, or a user label containing 'W:' or 'Auth. failed', silently drops most or all later rows. | Pairing uses line-index parity, not content. A blank line in the middle of the log, a new one-line message type without 'W:', a three-line entry, or a log that starts mid-entry throws off the pairing for every line after it. The pairing stays wrong until the next one-line entry flips it back. Wrongly joined text fails both recognition patterns and is dropped with no warning, so gate events go missing from the table without any sign. | Pairing depends on line numbers (odd or even), not on what a line contains, such as whether it starts with a timestamp. One stray marker or one entry of the wrong length silently drops or garbles every later entry, with no warning to the operator. A one-line event on the last line is also dropped when the page has no trailing newline.",
+      "confidence": "High",
+      "smeQuestion": "Is it guaranteed that 'W:' events and 'Auth. failed' events are the only one-line entries the Eldes gate device writes? Does every other event (for example SMS opens, scheduled opens, other relays) always span exactly two lines? Can a user name ever contain the text 'W:' or 'Auth. failed'?"
+    },
+    {
+      "name": "Gate call entries become table rows",
+      "category": "Validation",
+      "priority": "P0",
+      "source": "format-eldesalarm-log.user.js:44-50",
+      "plainEnglish": "An entry that starts with a 'YYYY.MM.DD HH:MM:SS' timestamp and ends with ':+<digits>' is a gate call; it becomes a row with the timestamp, the event text in between, and the caller's phone number including the '+'.",
+      "given": "Joined entry '2026.12.11 17:28:38 Opened by user:p1-1(callR:1):+37060000001'",
+      "when": "Entries are parsed into rows",
+      "then": "A row is created: date '2026-12-11 17:28:38', text 'Opened by user:p1-1(callR:1)', phone '+37060000001'. Likewise '2026.11.25 18:47:39 Auth. failed user(call):+37000000040' becomes date '2026-11-25 18:47:39', text 'Auth. failed user(call)', phone '+37000000040'.",
+      "parameters": "Pattern (line 15): ^(\\d{4}\\.\\d{2}\\.\\d{2}\\s\\d{2}:\\d{2}:\\d{2})\\s(.*):(\\+\\d+)$. Phone = '+' then one or more digits at the very end of the entry; text = everything between timestamp and the last ':+digits' (greedy). This check runs before the user-added check.",
+      "edgeCases": [
+        "Failed authorization attempts ('Auth. failed user(call)') appear in the same table as successful openings, distinguished only by their text; there is no separate status column.",
+        "Timestamp digits are not range-checked: '2026.13.45 25:61:61' would be accepted.",
+        "An entry without a trailing '+digits' phone (for example a hidden caller ID) does not qualify and is dropped.",
+        "A trailing carriage return (CRLF not normalized to LF) makes every entry fail: verified 0 rows. The script relies on the browser's innerText turning CRLF into LF.",
+        "User labels are kept verbatim in the text, for example 'b77-0-QGF705' or no label at all ('Opened by user(callR:1)')."
+      ],
+      "confidence": "High"
+    },
+    {
+      "name": "\"User added\" warning becomes an 'Added user' row",
+      "category": "Calculation",
+      "priority": "P1",
+      "source": "format-eldesalarm-log.user.js:52-56",
+      "plainEnglish": "A device warning 'W: User <name> [<number>] added in ...' is shown as the text 'Added user \"<name>\"' with the bracketed number, prefixed by '+', in the phone column.",
+      "given": "Entry '2026.12.11 07:11:10 W: User Test [37060000002] added in 2026.12.11 07:11:10' that did not match the gate call pattern",
+      "when": "Entries are parsed into rows",
+      "then": "A row is created: date '2026-12-11 07:11:10', text 'Added user \"Test\"', phone '+37060000002'.",
+      "parameters": "Pattern (line 16): ^(timestamp)\\sW:\\sUser\\s(.+)\\s\\[(.+)\\]\\sadded in.*$. Text template 'Added user \"<name>\"'; phone = '+' + bracket content.",
+      "edgeCases": [
+        "The bracket content is not checked to be digits: '[abc 12]' produced phone '+abc 12' (verified).",
+        "Everything after 'added in' is ignored (the real log shows values like 'added in 73').",
+        "The name is greedy, so a name containing ' [' is split at the last '[...] added in'.",
+        "Other W: warnings, such as user deletions, do not match and are dropped (verified with 'W: User Test [370] deleted').",
+        "The real fixture has 2 such entries, both kept."
+      ],
+      "suspectedDefect": "No digits-only check on the bracketed number, yet it is displayed as a phone number with '+' in front.",
+      "confidence": "High"
+    },
+    {
+      "name": "Formatted table replaces the whole page and shows log text verbatim",
+      "category": "Policy",
+      "priority": "P1",
+      "source": "format-eldesalarm-log.user.js:61-97",
+      "plainEnglish": "The page's raw log is always replaced by a three-column table (date, text, phone), and each value is inserted as-is into the page's HTML without escaping.",
+      "given": "A gate call whose user label is '<b>x</b>' (entry '2026.12.11 17:28:38 Opened by user:<b>x</b>(call' / 'R:1):+37060000001')",
+      "when": "The table is rendered",
+      "then": "The Text cell receives the markup '<b>x</b>' unchanged (verified), so the browser renders it as bold 'x' instead of the literal text, and the raw log is no longer visible on the page.",
+      "parameters": "Columns: 'Date (Europe/Vilnius)', 'Text', 'Phone number'; output assigned to body.innerHTML (line 97); styling monospace, 1px solid black borders, padding 3px 8px (display only).",
+      "edgeCases": [
+        "Replacement happens even when zero rows were recognized, leaving an empty table and hiding the raw log with no warning.",
+        "A label like '<img src=x onerror=...>' would run script in the admin's logged-in portal session (stored XSS, CWE-79); innerText even undoes the portal's own escaping.",
+        "A label containing '<!--', '<style>' or '</td><tr>' can hide or forge rows (HTML injection)."
+      ],
+      "suspectedDefect": "No HTML escaping of log values (stored XSS / HTML injection), and the original log is destroyed even when the script recognized nothing.",
+      "confidence": "High"
+    },
+    {
+      "name": "Which log events appear in the access report",
+      "category": "Policy",
+      "priority": "P1",
+      "source": "format-eldesalarm-log.user.js:44-57 ; also format-eldesalarm-log.user.js:44-57 ; also format-eldesalarm-log.user.js:44-57",
+      "plainEnglish": "Only two kinds of rebuilt entries are reported: gate-access attempts that end in a '+phone' number (successful opens and failed authentications alike), and 'W: User ... added' events. Everything else is silently left out.",
+      "given": "Rebuilt entries '2026.12.11 15:00:00 Auth. failed user(call):+37000000010', '2026.12.11 07:11:10 W: User Test [37060000002] added in 2026.12.11 07:11:10' and '2026.12.11 11:00:00 W: User x [3703] deleted in 2026'",
+      "when": "Each entry is classified",
+      "then": "The first becomes a row (2026-12-11 15:00:00 | 'Auth. failed user(call)' | +37000000010). The second becomes a row (2026-12-11 07:11:10 | 'Added user \"Test\"' | +37060000002). The third produces no row.",
+      "parameters": "Access-event pattern (line 15): ^YYYY.MM.DD HH:MM:SS <text>:<+digits>$. Text is everything up to the last ':+digits'. User-added pattern (line 16): ^<timestamp> W: User <name> [<number>] added in ...$. A '+' is always put in front of the bracketed number. The access pattern is tried first.",
+      "edgeCases": [
+        "Successful opens and failed authentications go into the same table. The outcome shows only inside the Text column ('Opened by user...' vs 'Auth. failed...'); there is no separate status column.",
+        "An access entry with no '+digits' at the end (for example a hidden caller ID) is dropped (verified).",
+        "A bracketed number that already has '+' becomes '++3701' (verified).",
+        "The row uses the timestamp at the start of the log line; the 'added in ...' time is ignored.",
+        "Only the 'added' user event is recognized. Any other 'W:' user event (deleted, changed and so on) is dropped without notice.",
+        "If carriage returns are left in the text, the end-of-line anchors fail and zero rows result (verified). The script relies on the browser turning CRLF into LF in innerText.",
+        "Phone numbers containing spaces or dashes do not match and are dropped."
+      ],
+      "confidence": "High",
+      "smeQuestion": "Should user-removal events, other 'W:' events, and calls with no caller ID appear in the report? Or is leaving them out an intended policy? | Should entries the script does not recognize (user deletions, other W: warnings) be shown as raw rows, counted in a notice, or stay hidden as today? | Should W: warnings other than 'User … added', or any other device message, appear in the table? What does the number in 'added in 73' mean (user slot, position, or something else), and should it be shown?",
+      "suspectedDefect": "Silent loss: a reader cannot tell whether the table is the complete audit trail of gate activity."
+    },
+    {
+      "name": "Report rows are ordered oldest first by log timestamp",
+      "category": "Calculation",
+      "priority": "P1",
+      "source": "format-eldesalarm-log.user.js:105-115 ; also format-eldesalarm-log.user.js:105-115 ; also format-eldesalarm-log.user.js:105-115",
+      "plainEnglish": "All reported events are sorted chronologically from oldest to newest by comparing their 'YYYY-MM-DD HH:MM:SS' timestamps as text. Events with the same timestamp keep the order they had in the raw log.",
+      "given": "Reported events stamped 2026-12-11 17:28:38, 2026-12-11 07:11:10 and 2026-12-11 09:00:00, in that raw order (the device writes newest first, and not strictly in order)",
+      "when": "The report is built (sort call at line 59)",
+      "then": "Rows appear as 07:11:10, 09:00:00, 17:28:38. Two events both at 2026-12-11 10:00:00 stay in their raw-log order (verified; the browser's sort keeps ties in place).",
+      "parameters": "Ascending order. Comparison is plain text comparison of zero-padded fixed-width timestamps, which matches true time order only while the format stays fixed-width.",
+      "edgeCases": [
+        "The raw log is not strictly ordered: the fixture lists 15:48:29 before 15:49:32. That is why the script sorts.",
+        "The tie order depends on the browser's sort keeping equal items in place, which all current engines do.",
+        "During the autumn daylight-saving fall-back hour, local times repeat, so events from before and after the change mix together in the sort."
+      ],
+      "confidence": "High",
+      "suspectedDefect": "Entries in the hour repeated when clocks go back in autumn are mis-ordered, because the sort key has no time-zone offset."
+    },
+    {
+      "name": "The formatter runs only on the Eldes gates device-log view page",
+      "category": "Policy",
+      "priority": "P1",
+      "source": "format-eldesalarm-log.user.js:7 ; also format-eldesalarm-log.user.js:7 ; also format-eldesalarm-log.user.js:7",
+      "plainEnglish": "The script only activates on the English-language Eldes gates portal page that views a device log file whose name ends in '_device.log'.",
+      "given": "The URLs https://gates.eldesalarms.com/en/gatesconfig/settings/getlog/ajax/1/device_id/12345/filename/12345_device.log/view/1.html and the same path under /lt/ instead of /en/",
+      "when": "The operator opens each page with the userscript manager enabled",
+      "then": "The /en/ page is formatted. The /lt/ page, and any log file not ending in '_device.log', is left as raw text.",
+      "parameters": "Match pattern: https://gates.eldesalarms.com/en/gatesconfig/settings/getlog/ajax/*/device_id/*/filename/*_device.log/view/*.html",
+      "edgeCases": [
+        "Other portal languages (the path segment after the domain) are not covered.",
+        "Other log file types on the same portal are not formatted."
+      ],
+      "confidence": "Medium",
+      "smeQuestion": "Do operators ever open the gate log in a language other than English, or view log files whose names do not end in '_device.log', and should those be formatted too? | Do operators ever view gate logs in a non-English portal language, or open other log files (names not ending in '_device.log'), that should also be formatted? | Should the formatter also run on other portal languages (for example /lt/) and on log files not named '*_device.log' (the real export used as a fixture is 'gate.log'), or is the English device log page the only intended target?"
+    },
+    {
+      "name": "Log lines must reach the parser with LF line endings",
+      "category": "Validation",
+      "priority": "P1",
+      "source": "format-eldesalarm-log.user.js:19-21",
+      "plainEnglish": "The script splits the page text on line feeds only. It works only because the browser turns the device's CRLF line endings into plain line feeds; any carriage return left in the text makes every entry unrecognizable, and the table comes out empty.",
+      "given": "The anonymized real device log: 2,783 lines with CRLF line endings, holding 1,400 reportable entries",
+      "when": "The script parses the text with the carriage returns removed (as the browser's innerText is said to deliver it), and then with the carriage returns kept (as in the raw .log file)",
+      "then": "With CR removed: 1,400 rows. With CR kept: 0 rows, with no error shown. Each line keeps a trailing '\\r', and neither pattern can match it: '\\d+$' in the call pattern and '.*$' in the user-added pattern both fail, because '.' does not match '\\r'. Both results were verified by running the script.",
+      "parameters": "Split character: '\\n' only (line 21). Input: body.innerText of the whole page (lines 19-20). The input contract is documented only by a test comment and LF-only fixture (test/format-eldesalarm-log.test.js:10-18): 'Browsers turn the device's CRLF line endings into LF in body.innerText.'",
+      "edgeCases": [
+        "CR kept (raw file read, fetch() of the .log, or a non-browser port): 0 rows, silently.",
+        "Missing trailing newline: the real log still gives 1,400 rows because its last entry is two lines long. If the last entry were a one-line 'Auth. failed' or 'W:' entry, it would be dropped, because the loop stops one line before the end (line 28).",
+        "Any other text on the page becomes log lines and can shift the two-line pairing.",
+        "A warning that wraps onto two lines (or any other unexpected entry shape) flips the pairing. In a test with a wrapped 'W:' line followed by two valid openings, the result was 0 rows: every later entry is lost until the next one-line entry, with no warning."
+      ],
+      "suspectedDefect": "Bad input causes silent, total data loss: when the input shape is off (carriage returns kept, a wrapped warning), the page shows an empty or shortened table instead of an error. The current browser path is said to be safe, but any rewrite that reads the log file directly falls into this trap.",
+      "confidence": "High",
+      "smeQuestion": "Will the rewrite read the log from the rendered page (as today) or from the raw .log file? If from the raw file, should a line that cannot be parsed raise a visible warning instead of being dropped?"
+    },
+    {
+      "name": "Installed copies update only from the master-branch file when its version number rises",
+      "category": "Policy",
+      "priority": "P1",
+      "source": "format-eldesalarm-log.user.js:3-9 ; also format-eldesalarm-log.user.js:4-9 ; also format-eldesalarm-log.user.js:2-9",
+      "plainEnglish": "Users get new behavior only when the script published on the GitHub master branch has a higher @version than the copy they installed. The current release is 0.0.6.",
+      "given": "A user installed version 0.0.5, which showed log times 2 hours late, from the master-branch raw URL",
+      "when": "The master-branch file is republished as 0.0.6 with the time fix (commit bea432c, 2026-12-11)",
+      "then": "Tampermonkey's update check fetches the file from @updateURL / @downloadURL and installs it, because 0.0.6 is higher than 0.0.5. Had the version stayed at 0.0.5, the user would keep seeing the wrong times.",
+      "parameters": "@version 0.0.6 (line 4). @namespace https://github.com/pirminis/format-eldesalarm-log (line 3). @name 'Format eldesalarm log' (line 2). @updateURL and @downloadURL are both https://github.com/pirminis/format-eldesalarm-log/raw/master/format-eldesalarm-log.user.js (lines 8-9). Install route: README.md:4-7 (install Tampermonkey, open the master-branch file on GitHub, click Raw).",
+      "edgeCases": [
+        "Git history shows behavior changes shipped without a version bump. Three changes made on 2025-09-02 (line-join fix 372e475, 'Added user' output 6c49ff8, Vilnius-time change 106a94b) left @version unchanged, and a separate commit, bd3bb90, raised it from 0.0.4 to 0.0.5 to release them.",
+        "Changing @name or @namespace probably makes Tampermonkey treat the script as a different one, so existing installs would not update. This is Tampermonkey behavior and is not visible in the code.",
+        "Renaming the master branch, or moving or renaming the repository, breaks updates for every installed copy."
+      ],
+      "confidence": "Medium",
+      "smeQuestion": "Will the rewrite still ship as a Tampermonkey userscript from the master branch of github.com/pirminis/format-eldesalarm-log? If so, must it keep the same @name and @namespace and a @version above 0.0.6, so that existing installs pick it up automatically? | Should the rewrite keep auto-updating from the master branch raw file? Is raising @version a required step of every release? | Will the modernized formatter stay a userscript served from the same raw master URL? If not, how will existing 0.0.6 installs be moved over (for example a final 0.0.x release whose @updateURL points to the new location)?"
+    },
+    {
+      "name": "An entry is reported only if it has a full device timestamp and ends exactly in a '+digits' phone number",
+      "category": "Validation",
+      "priority": "P1",
+      "source": "format-eldesalarm-log.user.js:15-16",
+      "plainEnglish": "A rebuilt log entry is accepted only if it starts with a zero-padded 'YYYY.MM.DD HH:MM:SS' timestamp. It must then end with a colon and an international number ('+' then digits, nothing after), or be a 'W: User <name> [<number>] added in ...' warning. Anything else is left out without notice.",
+      "given": "The rebuilt entry '2026.12.11 17:28:38 Opened by user:p31S-7(callR:1):+37000000001'",
+      "when": "The entry is checked against the call pattern",
+      "then": "It becomes a row with date '2026-12-11 17:28:38', text 'Opened by user:p31S-7(callR:1)' (everything before the last ':+digits') and phone '+37000000001'. If the same entry still ends in a carriage return ('...+37000000001\\r'), it is dropped.",
+      "parameters": "Timestamp: \\d{4}.\\d{2}.\\d{2} \\d{2}:\\d{2}:\\d{2}, separated by single whitespace. Call phone: '+' and one or more digits, anchored at the end of the entry. Added-user number: any text inside [ ]; the script puts '+' in front of it (line 55). Text and phone are split at the last ':+digits' because '.*' is greedy.",
+      "edgeCases": [
+        "CRLF line endings: the real fixture uses CRLF. In JavaScript, '.' does not match CR and '$' needs the end of the string. So if CR survived in body.innerText, every entry would fail and the table would be empty. The legacy test comment (test/format-eldesalarm-log.test.js:10) assumes browsers turn CRLF into LF, which the HTML parser does. grep check: 0 of 15 failed-auth lines match with CR kept, 15 of 15 with CR stripped.",
+        "Numbers without '+' are dropped: local-format numbers, hidden caller ID, and events without a number.",
+        "Trailing spaces or any text after the digits drop the entry.",
+        "Timestamps that are not zero-padded or use other separators drop the entry.",
+        "Added-user number: a number stored with '+' already would show as '++...'. A local-format number would get a wrong '+' prefix.",
+        "The 'added in ...' tail is thrown away. The real device writes 'added in 73' (fixture lines 491 and 1269), not a timestamp as the legacy test assumes ('added in 2026.12.11 07:11:10', test:14). The row time is the warning's own log timestamp.",
+        "A start line with no continuation line (a truncated final entry) fails the phone check and is dropped."
+      ],
+      "confidence": "High",
+      "smeQuestion": "What does the number after 'added in' mean in real device warnings, for example 'added in 73' (memory slot, user index, or something else)? Should the rewrite keep it? Are user numbers in [ ] always international numbers without '+'?"
+    },
+    {
+      "name": "Denied gate calls appear in the report, marked only by their text",
+      "category": "Policy",
+      "priority": "P1",
+      "source": "format-eldesalarm-log.user.js:15-17 ; also format-eldesalarm-log.user.js:15-17 ; also format-eldesalarm-log.user.js:15-17",
+      "plainEnglish": "A failed (denied) gate-call authorization is listed as an ordinary report row beside successful gate openings; the only thing that tells the reader the gate stayed shut is the words \"Auth. failed\" in the Text column.",
+      "given": "The device log holds the one-line entry \"2026.11.25 18:47:39 Auth. failed user(call):+37000000040\" and the two-line entry \"2026.11.25 18:50:02 Opened by user:b8-5-MTQ013(call\" / \"R:1):+37000000003\"",
+      "when": "The log view page is formatted",
+      "then": "Both become rows of the same shape: \"2026-11-25 18:47:39 | Auth. failed user(call) | +37000000040\" and \"2026-11-25 18:50:02 | Opened by user:b8-5-MTQ013(callR:1) | +37000000003\". There is no Outcome/Status column; granted versus denied is carried only inside the Text.",
+      "parameters": "Call pattern (:15) accepts any line that starts with a 'YYYY.MM.DD HH:MM:SS' timestamp and ends in ':+<digits>', so it is a catch-all, not a 'gate opened' check. One-line exception list (:17) = lines containing 'Auth. failed' or 'W:'. Outcome texts in the anonymized real log (repo-root test/fixtures/gate.log): 'Opened by user:<label>(call R:1)' 1,282 entries; 'Opened by user(call R:1)' with no label 101; 'Auth. failed user(call):+<phone>' 15, and all 15 match the call pattern. All openings use relay R:1.",
+      "edgeCases": [
+        "Failed attempts come in bursts and each becomes its own row: the fixture has 5 denied calls from one number between 23:10:53 and 23:13:24",
+        "Denied rows carry no relay ('R:1') text; opened rows do",
+        "Openings by an unlabelled caller show as 'Opened by user(callR:1)' with no name, so only the phone identifies them",
+        "Any other timestamped one-line entry ending in ':+digits' would also be listed as if it were a call",
+        "A two-line entry type not named in the :17 exception list breaks line pairing (see the pairing-phase rule)",
+        "A caller number logged without a leading '+' is not listed at all",
+        "If a device ever drove a second relay (R:2), the report would not separate the gates except inside the Text"
+      ],
+      "confidence": "High",
+      "smeQuestion": "Should denied calls stay in the same table as openings, get an explicit Outcome column (Opened / Denied), or be filtered out of the access report? | Should denied (Auth. failed) attempts stay mixed in with openings, or should the rewrite highlight, filter or count them separately? | Is showing failed call authorizations in the access table intended? If so, should the rewrite mark them clearly as denied attempts, for example with a status column, instead of relying on the device text?"
+    },
+    {
+      "name": "Adding a user is the only user change reported",
+      "category": "Lifecycle",
+      "priority": "P1",
+      "source": "format-eldesalarm-log.user.js:16",
+      "plainEnglish": "Of all changes to the gate's user list, the report shows only 'user added' events, with the name and number at the time the device logged them. The trailing 'added in NN' detail is discarded, and every other warning line, including any user removal or edit the device may log, produces no row.",
+      "given": "The device log holds \"2026.12.04 19:13:31 W: User b77-0-QGF705 [37000000004] added in 73\" and another warning line \"2026.12.05 08:00:00 W: <any other warning text>\"",
+      "when": "The log view page is formatted",
+      "then": "Exactly one row appears: \"2026-12-04 19:13:31 | Added user \"b77-0-QGF705\" | +37000000004\". The number 73 is not shown anywhere. The other W: line is kept as a one-line entry but matches no pattern, so it is dropped with no notice.",
+      "parameters": "Enrolment pattern (:16): '<timestamp> W: User <name> [<number>] added in <anything>'. The bracketed number gets a '+' prefix (:55). All 'W:' lines are forced to be one-line entries (:17). The real log has 2 enrolment lines, with suffixes 'added in 73' and 'added in 34'.",
+      "edgeCases": [
+        "The test fixture (test/format-eldesalarm-log.test.js:14) models the suffix as a timestamp ('added in 2026.12.11 07:11:10'), but the real device writes a small number. The regex ignores the suffix, so both pass, and the test does not reflect the real format",
+        "The name capture is greedy: a name containing ' [' is split at the last ' ['",
+        "A bracketed number that already has a '+' would be shown as '++...'",
+        "The Phone column on these rows is the enrolled user's number, not a caller's",
+        "No row is produced for removals, edits or permission changes, whatever text the device uses for them"
+      ],
+      "confidence": "Medium",
+      "smeQuestion": "What does the number after 'added in' mean on the Eldes gate controller (memory slot, the slot of the user who added them, or something else)? Does the device log user removals or edits, and should the report show them?"
+    },
+    {
+      "name": "Line-pairing phase is set by the first line and never resynchronised",
+      "category": "Lifecycle",
+      "priority": "P1",
+      "source": "format-eldesalarm-log.user.js:25-35 ; also format-eldesalarm-log.user.js:29-39",
+      "plainEnglish": "The joiner assumes line 1 starts an entry. After that it only flips its odd/even phase when it meets a one-line entry, and it never checks that a pair really starts with a timestamp. So one misplaced line puts it out of step for the rest of the log, and every two-line entry after that point is silently lost.",
+      "given": "A log whose first line is a stray continuation: [\"R:1):+37000000001\", \"2026.12.11 17:25:14 Opened by user:p31S-7(call\", \"R:1):+37000000001\", \"2026.11.25 18:47:39 Auth. failed user(call):+37000000040\", \"2026.11.25 18:40:00 Opened by user:b8-5-MTQ013(call\", \"R:1):+37000000003\", \"\"]",
+      "when": "The log view page is formatted",
+      "then": "The joiner glues across entry boundaries ('R:1):+37000000001' + '2026.12.11 17:25:14 Opened by…', then 'R:1):+37000000001' + the Auth line), so neither opening becomes a row. The one-line Auth entry is kept and flips the phase, but alignment stays off. The last continuation is glued to the empty line and dropped. Result: 1 row (the denied call) instead of 3, and no warning.",
+      "parameters": "Initial state skipIndex=false, so pairs start on line indexes 0, 2, 4, …. The phase flips on every line matching /(Auth\\.failed|W:)/ (:17, :29-31). The loop stops at index lines.length-2 (:28), so it expects a trailing newline. The initial checkValue=1 (:26) is never read.",
+      "edgeCases": [
+        "The same permanent loss follows a blank line, a three-line entry, or any one-line entry type not in the :17 list. The prior assessment measured 1,400 rows dropping to 18-27 on the real fixture",
+        "A user label containing 'W:' or 'Auth. failed' flips the phase wrongly (1,400 rows to 17)",
+        "Without a trailing newline, a one-line entry on the final line is never examined and is lost. The device writes newest first, so this is the oldest record",
+        "If the log ends halfway through an entry, the last start line is glued to the empty string and dropped",
+        "A flip is correct only if the joiner was already in step; flips never repair a misalignment",
+        "Nothing in the output reports how many raw entries were skipped"
+      ],
+      "confidence": "Medium",
+      "suspectedDefect": "Entry boundaries are found by line-number parity, not by content (a line beginning with a timestamp). Once out of step, the joiner never recovers. Combined with the loop bound at :28, the final one-line entry is lost when there is no trailing newline. | No completeness guard: the script never compares lines consumed with rows produced. One unexpected line silently hides most of the history, which defeats the purpose of an access report. The rewrite should split entries on the leading timestamp instead of on line parity, and report lines it could not parse.",
+      "smeQuestion": "Can the device log view begin or end in the middle of an entry (for example a rotated or paged log via view/<n>.html)? Should the rewrite start a new entry at every line that begins with a timestamp? | Which event types can the Eldes gate device write to this log (for example SMS commands, schedule openings, power or GSM warnings)? Can any of them be a single line without 'W:' or 'Auth. failed', or wrap onto more than two lines?"
+    }
+  ],
+  "foldedRules": [
+    {
+      "name": "Event time is shown as logged by the device, labeled Europe/Vilnius",
+      "source": "format-eldesalarm-log.user.js:101-103",
+      "into": "Show log timestamps in device local time without time-zone conversion"
+    },
+    {
+      "name": "Timestamps are shown as the device logged them, labelled Europe/Vilnius",
+      "source": "format-eldesalarm-log.user.js:99-103",
+      "into": "Show log timestamps in device local time without time-zone conversion"
+    },
+    {
+      "name": "Rows are listed oldest first by timestamp",
+      "source": "format-eldesalarm-log.user.js:105-115",
+      "into": "Report rows are ordered oldest first by log timestamp"
+    },
+    {
+      "name": "Sort table rows oldest first",
+      "source": "format-eldesalarm-log.user.js:105-115",
+      "into": "Report rows are ordered oldest first by log timestamp"
+    },
+    {
+      "name": "Rejoin wrapped log entries into whole records",
+      "source": "format-eldesalarm-log.user.js:17-42",
+      "into": "Raw log lines are grouped into entries of two lines, except warnings and failed authorizations"
+    },
+    {
+      "name": "Rebuild log entries from wrapped lines by line-parity pairing",
+      "source": "format-eldesalarm-log.user.js:28-42",
+      "into": "Raw log lines are grouped into entries of two lines, except warnings and failed authorizations"
+    },
+    {
+      "name": "One unexpected single-line event hides every older call from the report",
+      "source": "format-eldesalarm-log.user.js:29-39",
+      "into": "Line-pairing phase is set by the first line and never resynchronised"
+    },
+    {
+      "name": "The raw log page is replaced by a three-column access table",
+      "source": "format-eldesalarm-log.user.js:61-97",
+      "into": "Replace the log page with a three-column table"
+    },
+    {
+      "name": "Format only English device-log view pages on the Eldes gates portal",
+      "source": "format-eldesalarm-log.user.js:7",
+      "into": "The formatter runs only on the Eldes gates device-log view page"
+    },
+    {
+      "name": "Formatter runs only on the English device-log view page",
+      "source": "format-eldesalarm-log.user.js:7",
+      "into": "The formatter runs only on the Eldes gates device-log view page"
+    },
+    {
+      "name": "Installed copies update from the GitHub master branch when the version number rises",
+      "source": "format-eldesalarm-log.user.js:4-9",
+      "into": "Installed copies update only from the master-branch file when its version number rises"
+    },
+    {
+      "name": "Installed copies update only when a higher version is published on master",
+      "source": "format-eldesalarm-log.user.js:2-9",
+      "into": "Installed copies update only from the master-branch file when its version number rises"
+    },
+    {
+      "name": "Denied call attempts are listed in the report next to gate openings",
+      "source": "format-eldesalarm-log.user.js:15-17",
+      "into": "Denied gate calls appear in the report, marked only by their text"
+    },
+    {
+      "name": "Failed gate-call authorizations are listed in the report as rows",
+      "source": "format-eldesalarm-log.user.js:15-17",
+      "into": "Denied gate calls appear in the report, marked only by their text"
+    },
+    {
+      "name": "Entries the script does not recognize are dropped without notice",
+      "source": "format-eldesalarm-log.user.js:44-57",
+      "into": "Which log events appear in the access report"
+    },
+    {
+      "name": "Show only gate-call and user-added entries, and extract date, text and phone",
+      "source": "format-eldesalarm-log.user.js:44-57",
+      "into": "Which log events appear in the access report"
+    }
+  ],
+  "rejectedRules": [],
+  "unverifiedRules": [],
+  "rerunModules": [],
+  "coveredModules": [],
+  "dataObjects": [
+    {
+      "name": "Userscript metadata header (==UserScript== block)",
+      "source": "legacy/format-eldesalarm-log/format-eldesalarm-log.user.js:1",
+      "fields": [
+        {
+          "name": "@name",
+          "type": "string",
+          "note": "'Format eldesalarm log' (:2)"
+        },
+        {
+          "name": "@namespace",
+          "type": "string (URL)",
+          "note": "GitHub repository URL (:3)"
+        },
+        {
+          "name": "@version",
+          "type": "string (dotted version)",
+          "note": "'0.0.6' (:4). This is the only value that decides whether installed copies update. Tampermonkey does the comparison, not this code; that manager behavior is not verified in this repo."
+        },
+        {
+          "name": "@description",
+          "type": "string",
+          "note": "'Automatically format and sort an eldesalarm log' (:5)"
+        },
+        {
+          "name": "@author",
+          "type": "string",
+          "note": "(:6)"
+        },
+        {
+          "name": "@match",
+          "type": "string (URL glob)",
+          "note": "https://gates.eldesalarms.com/en/gatesconfig/settings/getlog/ajax/*/device_id/*/filename/*_device.log/view/*.html (:7). This is the only page the script runs on. The literal '/en/' means other UI locales would not match (inferred from the pattern; no comment confirms)."
+        },
+        {
+          "name": "@updateURL",
+          "type": "string (URL)",
+          "note": "Raw file on the master branch on GitHub (:8)"
+        },
+        {
+          "name": "@downloadURL",
+          "type": "string (URL)",
+          "note": "Same URL as @updateURL (:9)"
+        },
+        {
+          "name": "@grant / @run-at",
+          "type": "absent",
+          "note": "Not declared anywhere in :1-10, so manager defaults apply (not verified here)."
+        }
+      ],
+      "consumedBy": [
+        "The formatter runs only on the Eldes gates device-log view page",
+        "Installed copies update only from the master-branch file when its version number rises"
+      ]
+    },
+    {
+      "name": "Raw device log line (page body text)",
+      "source": "legacy/format-eldesalarm-log/format-eldesalarm-log.user.js:19",
+      "fields": [
+        {
+          "name": "body",
+          "type": "HTMLElement",
+          "note": "The first <body> element (:19). It is both the input source (:20) and the output sink (:97)."
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "note": "body.innerText, the whole log as rendered text (:20)"
+        },
+        {
+          "name": "lines",
+          "type": "string[]",
+          "note": "text.split(\"\\n\") (:21). It splits on LF only, so a CR left over from CRLF stays at the end of each line."
+        },
+        {
+          "name": "line.timestamp",
+          "type": "string 'YYYY.MM.DD HH:MM:SS'",
+          "note": "The first 19 characters of a line. The only check is the regexes at :15 and :16. The time zone is not recorded in the log."
+        },
+        {
+          "name": "line.message (first physical line)",
+          "type": "string",
+          "note": "Seen shapes: 'Opened by user:<label>(call' (gate call that continues on the next line), 'Auth. failed user(call):+<digits>' (one line), 'W: User <name> [<digits>] added in <n>' (one line). These shapes come from test/fixtures/gate.log:1-2, :491 and :1130. That fixture is anonymized and sits outside the legacy folder."
+        },
+        {
+          "name": "line.continuation (second physical line)",
+          "type": "string 'R:1):+<digits>'",
+          "note": "The tail of a gate-call event (fixture line 2). Nothing in the code or docs says what 'R:1' means. It appears to be relay/output 1 (inferred)."
+        },
+        {
+          "name": "line terminator",
+          "type": "CRLF on device / LF expected",
+          "note": "The fixture has CRLF. Only the test comment (test/format-eldesalarm-log.test.js:10) claims the browser turns CRLF into LF in innerText; this was not verified in a browser."
+        }
+      ],
+      "consumedBy": [
+        "Log lines must reach the parser with LF line endings",
+        "Raw log lines are grouped into entries of two lines, except warnings and failed authorizations",
+        "Line-pairing phase is set by the first line and never resynchronised",
+        "An entry is reported only if it has a full device timestamp and ends exactly in a '+digits' phone number",
+        "Show log timestamps in device local time without time-zone conversion",
+        "Formatted table replaces the whole page and shows log text verbatim"
+      ]
+    },
+    {
+      "name": "Line-pairing state (loop-local)",
+      "source": "legacy/format-eldesalarm-log/format-eldesalarm-log.user.js:25",
+      "fields": [
+        {
+          "name": "i",
+          "type": "number",
+          "note": "Absolute physical line index, running 0..lines.length-2 (:28). The last array element is never checked as a one-line entry. An in-memory run showed a final 'W: User ... added' line with no trailing newline is dropped."
+        },
+        {
+          "name": "skipLineJoinPattern",
+          "type": "RegExp /(Auth\\. failed|W:)/",
+          "note": "Unanchored (:17). Any line that contains 'W:' or 'Auth. failed' anywhere counts as a complete one-line entry."
+        },
+        {
+          "name": "skipIndex",
+          "type": "boolean",
+          "note": "Starts false (:25). It flips each time a one-line entry is seen (:31)."
+        },
+        {
+          "name": "checkValue",
+          "type": "number (0|1)",
+          "note": "skipIndex ? 0 : 1 (:35). A line whose i % 2 == checkValue is skipped as a presumed second half (:37-39). The phase depends only on the absolute index parity and how many one-line entries came before. It is never re-anchored on a timestamp. In an in-memory run, one unknown single-line event at the top made all three following gate calls vanish (0 rows)."
+        }
+      ],
+      "consumedBy": [
+        "Raw log lines are grouped into entries of two lines, except warnings and failed authorizations",
+        "Line-pairing phase is set by the first line and never resynchronised"
+      ]
+    },
+    {
+      "name": "Normalized log entry (normalizedLines element)",
+      "source": "legacy/format-eldesalarm-log/format-eldesalarm-log.user.js:22",
+      "fields": [
+        {
+          "name": "entry",
+          "type": "string",
+          "note": "Either a one-line entry pushed as-is (:30) or lines[i] + lines[i+1] joined with no separator (:41). The join produces text such as '...(callR:1):+<digits>'."
+        },
+        {
+          "name": "position",
+          "type": "number (array index)",
+          "note": "Device-log order (newest first in the fixture). Because the sort is stable, equal timestamps keep this order."
+        }
+      ],
+      "consumedBy": [
+        "Raw log lines are grouped into entries of two lines, except warnings and failed authorizations",
+        "Line-pairing phase is set by the first line and never resynchronised",
+        "Which log events appear in the access report",
+        "An entry is reported only if it has a full device timestamp and ends exactly in a '+digits' phone number",
+        "Gate call entries become table rows",
+        "\"User added\" warning becomes an 'Added user' row",
+        "Denied gate calls appear in the report, marked only by their text",
+        "Adding a user is the only user change reported"
+      ]
+    },
+    {
+      "name": "Gate call event (callPattern match)",
+      "source": "legacy/format-eldesalarm-log/format-eldesalarm-log.user.js:15",
+      "fields": [
+        {
+          "name": "match[1] timestamp",
+          "type": "string 'YYYY.MM.DD HH:MM:SS'",
+          "note": "Anchored at the start of the line and followed by exactly one whitespace character."
+        },
+        {
+          "name": "match[2] text",
+          "type": "string",
+          "note": "Greedy (.*): everything up to the last ':' before the final '+digits'. Examples: 'Opened by user:p1-1(callR:1)' and 'Auth. failed user(call)' (both confirmed in memory)."
+        },
+        {
+          "name": "match[3] phone",
+          "type": "string '+\\d+'",
+          "note": "Must end the entry exactly ('$' with no m flag)."
+        }
+      ],
+      "consumedBy": [
+        "Gate call entries become table rows",
+        "Which log events appear in the access report",
+        "An entry is reported only if it has a full device timestamp and ends exactly in a '+digits' phone number",
+        "Denied gate calls appear in the report, marked only by their text",
+        "Log lines must reach the parser with LF line endings",
+        "Show log timestamps in device local time without time-zone conversion"
+      ]
+    },
+    {
+      "name": "User-added warning event (userAddedPattern match)",
+      "source": "legacy/format-eldesalarm-log/format-eldesalarm-log.user.js:16",
+      "fields": [
+        {
+          "name": "match[1] timestamp",
+          "type": "string 'YYYY.MM.DD HH:MM:SS'",
+          "note": "Same shape as the gate-call timestamp"
+        },
+        {
+          "name": "match[2] userName",
+          "type": "string",
+          "note": "Greedy (.+) between 'W: User ' and ' ['"
+        },
+        {
+          "name": "match[3] phoneDigits",
+          "type": "string",
+          "note": "(.+) inside [...]. It is not checked to be digits. A '+' is added in front at :55."
+        },
+        {
+          "name": "trailing 'added in ...'",
+          "type": "string (ignored)",
+          "note": "Not captured. The real log has small integers ('added in 73', fixture:491), while the test uses a timestamp (test:14). Its meaning is unknown; it may be a memory slot (inferred)."
+        }
+      ],
+      "consumedBy": [
+        "\"User added\" warning becomes an 'Added user' row",
+        "Which log events appear in the access report",
+        "Adding a user is the only user change reported",
+        "Show log timestamps in device local time without time-zone conversion"
+      ]
+    },
+    {
+      "name": "Report row (linesForSorting element)",
+      "source": "legacy/format-eldesalarm-log/format-eldesalarm-log.user.js:48",
+      "fields": [
+        {
+          "name": "date",
+          "type": "string 'YYYY-MM-DD HH:MM:SS'",
+          "note": "formatDate only swaps dots for dashes (:101-103). There is no Date object and no time-zone conversion. The 'device logs in Europe/Vilnius' claim is supported only by the comment at :99-100. This field is also the sort key."
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "note": "For a gate call, match[2] verbatim (:48). For a user add, `Added user \"<name>\"` (:55). It is not HTML-escaped."
+        },
+        {
+          "name": "phone",
+          "type": "string",
+          "note": "For a gate call, '+digits' from the log (:48). For a user add, '+' plus the bracket content (:55)."
+        }
+      ],
+      "consumedBy": [
+        "Show log timestamps in device local time without time-zone conversion",
+        "Gate call entries become table rows",
+        "\"User added\" warning becomes an 'Added user' row",
+        "Which log events appear in the access report",
+        "Report rows are ordered oldest first by log timestamp",
+        "Denied gate calls appear in the report, marked only by their text",
+        "Adding a user is the only user change reported",
+        "Replace the log page with a three-column table",
+        "Formatted table replaces the whole page and shows log text verbatim"
+      ]
+    },
+    {
+      "name": "Rendered access report (HTML table written to the page)",
+      "source": "legacy/format-eldesalarm-log/format-eldesalarm-log.user.js:71",
+      "fields": [
+        {
+          "name": "content",
+          "type": "string (HTML)",
+          "note": "One <tr> with three <td> cells (date, text, phone) per report row (:24, :61-69). Values are inserted raw. In an in-memory run, a label containing '<b>x</b>' reached innerHTML as live markup."
+        },
+        {
+          "name": "style",
+          "type": "string (CSS)",
+          "note": "Collapsed borders, monospace font, 1px black border, 3px 8px padding (:72-81)"
+        },
+        {
+          "name": "thead columns",
+          "type": "string[3]",
+          "note": "'Date (Europe/Vilnius)', 'Text', 'Phone number' (:86-88). The time-zone label is a hard-coded literal, not taken from the data or device settings."
+        },
+        {
+          "name": "body.innerHTML",
+          "type": "string (sink)",
+          "note": "The whole body is replaced with the output (:97), so the original log text is no longer shown. There is no zero-row guard: an empty table still replaces the log (from the code; there is no branch before :97)."
+        }
+      ],
+      "consumedBy": [
+        "Replace the log page with a three-column table",
+        "Formatted table replaces the whole page and shows log text verbatim",
+        "Show log timestamps in device local time without time-zone conversion",
+        "Gate call entries become table rows",
+        "\"User added\" warning becomes an 'Added user' row"
+      ]
+    },
+    {
+      "name": "Test raw log fixture (RAW_LOG)",
+      "source": "legacy/format-eldesalarm-log/test/format-eldesalarm-log.test.js:11",
+      "fields": [
+        {
+          "name": "RAW_LOG",
+          "type": "string",
+          "note": "Six lines joined with '\\n' (:11-18): two two-line gate calls, one 'W: User ... added in ...' warning between them, and a trailing empty line. The phone numbers are synthetic."
+        },
+        {
+          "name": "SCRIPT_PATH",
+          "type": "string (path)",
+          "note": "Points to the sibling user.js at the folder root (:8)."
+        }
+      ],
+      "consumedBy": [
+        "Log lines must reach the parser with LF line endings",
+        "Raw log lines are grouped into entries of two lines, except warnings and failed authorizations",
+        "Gate call entries become table rows",
+        "\"User added\" warning becomes an 'Added user' row",
+        "Report rows are ordered oldest first by log timestamp",
+        "Show log timestamps in device local time without time-zone conversion"
+      ]
+    },
+    {
+      "name": "Test DOM stub (fake body, document, window)",
+      "source": "legacy/format-eldesalarm-log/test/format-eldesalarm-log.test.js:21",
+      "fields": [
+        {
+          "name": "body.innerText",
+          "type": "string",
+          "note": "Set to RAW_LOG, which is LF-only (:21)"
+        },
+        {
+          "name": "body.innerHTML",
+          "type": "string",
+          "note": "Written by the script and read back by the test (:21, :27)"
+        },
+        {
+          "name": "document.getElementsByTagName",
+          "type": "function () => [body]",
+          "note": "Ignores the tag name (:22)"
+        },
+        {
+          "name": "window",
+          "type": "object {}",
+          "note": "Passed in as _global. The script never uses _global (:12, :116)."
+        },
+        {
+          "name": "execution",
+          "type": "new Function('document','window', script)",
+          "note": "Runs the whole script source with the stubs (:25)"
+        }
+      ],
+      "consumedBy": [
+        "Log lines must reach the parser with LF line endings",
+        "Replace the log page with a three-column table",
+        "Formatted table replaces the whole page and shows log text verbatim"
+      ]
+    },
+    {
+      "name": "Rendered row tuple (test assertion record)",
+      "source": "legacy/format-eldesalarm-log/test/format-eldesalarm-log.test.js:27",
+      "fields": [
+        {
+          "name": "date",
+          "type": "string",
+          "note": "First <td>, taken from innerHTML with a non-greedy regex (:27-28)"
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "note": "Second <td>"
+        },
+        {
+          "name": "phone",
+          "type": "string",
+          "note": "Third <td>. All three are compared with deepEqual at :32-36. The <th> header row, including the 'Europe/Vilnius' label, is never asserted."
+        }
+      ],
+      "consumedBy": [
+        "Show log timestamps in device local time without time-zone conversion",
+        "Gate call entries become table rows",
+        "\"User added\" warning becomes an 'Added user' row",
+        "Report rows are ordered oldest first by log timestamp",
+        "Formatted table replaces the whole page and shows log text verbatim"
+      ]
+    }
+  ],
+  "injectionFlags": [],
+  "stats": {
+    "confirmed": 15,
+    "rejected": 0,
+    "unverified": 0,
+    "p0": 2,
+    "needsSme": 5,
+    "depth": "standard",
+    "agents": 43,
+    "maxAgents": 100,
+    "estimate": "Standard 20 to 100 agents (about 0.3M to 1.6M tokens); Thorough 20 to 150 agents (about 0.3M to 2.4M tokens), from mostly plumbing to very dense business logic",
+    "consolidated": 16,
+    "modules": 0,
+    "batches": 0,
+    "skippedModules": [],
+    "failedModules": [],
+    "droppedModules": [],
+    "skippedPhases": []
+  }
+}

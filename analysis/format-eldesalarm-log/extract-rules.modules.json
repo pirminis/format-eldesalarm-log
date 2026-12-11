@@ -1,0 +1,10 @@
+[
+ {
+  "name": "Userscript run:small-1",
+  "domain": "Userscript run",
+  "files": [
+   "format-eldesalarm-log.user.js"
+  ],
+  "loc": 3
+ }
+]
