@@ -98,7 +98,8 @@ Modules: render
 Scale: S
 Risk: Medium; (1) escaping changes how a label with `<` or `&` looks, mitigated by golden rows that must stay identical on both fixtures, which hold no markup; (2) the real page may differ from the test harness, mitigated by checking the real page by hand before the merge.
 Entry criteria:
-- [ ] `node --version` prints v26 on this machine
+- [x] `node --version` prints v26 on this machine
+  Note: v26.15.0, installed with asdf and pinned by `.tool-versions` in the repository, 2026-12-11.
 - [x] Golden rows recorded: today's script run on `test/fixtures/gate.log` and `test/fixtures/gate-large.log` (CRLF turned into LF, as a browser does) gives 1,400 and 2,957 rows, saved under `analysis/format-eldesalarm-log/baseline/`
   Note: recorded 2026-12-11 with Node v23.7.0; see `baseline/README.md`.
 - [ ] Section 7 says what the page shows when no entry is recognized (RULE-013)
@@ -225,7 +226,8 @@ choice for Phase 1's plan, and it must not add a dependency to the userscript it
 - [ ] **Metadata keys, blocks Phase 3.** Add `@noframes`, `@grant none` and `@run-at document-idle` (assessment security findings CWE-1021 and CWE-710)?
 - [ ] **Install path, blocks Phase 3.** Tampermonkey's changelog reportedly says Chrome 152+ no longer handles `.user.js` links (Tampermonkey now installs them "inline"), and that running userscripts needs a special extension permission. Not verified: check that installing from the README's raw link still works today, and update the README if not.
 - [ ] **Security fix first?** Run `/code-modernization:modernize-harden format-eldesalarm-log` to ship a minimal escaping patch to current users before Phase 1, or let Phase 1 carry the fix?
-- [ ] **Node.js 26 LTS, blocks Phase 1.** Who installs it on this machine, and how (Homebrew or a version manager)?
+- [x] **Node.js 26 LTS, blocks Phase 1.** Who installs it on this machine, and how (Homebrew or a version manager)?
+  Note: answered 2026-12-11: installed with asdf (26.15.0) and pinned in `.tool-versions`.
 
 ## 8. Approval Block
 
