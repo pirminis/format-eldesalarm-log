@@ -1,12 +1,13 @@
 // ==UserScript==
 // @name         Format eldesalarm log
 // @namespace    https://github.com/pirminis/format-eldesalarm-log
-// @version      0.0.8
+// @version      0.0.9
 // @description  Automatically format and sort an eldesalarm log
 // @author       pirminis
 // @match        https://gates.eldesalarms.com/en/gatesconfig/settings/getlog/ajax/*/device_id/*/filename/*_device.log/view/*.html
 // @updateURL    https://github.com/pirminis/format-eldesalarm-log/raw/master/format-eldesalarm-log.user.js
 // @downloadURL  https://github.com/pirminis/format-eldesalarm-log/raw/master/format-eldesalarm-log.user.js
+// @noframes
 // ==/UserScript==
 
 (function() {
@@ -24,6 +25,10 @@
   const NO_ENTRIES_MESSAGE = 'Format eldesalarm log: no log entries were recognized on this page.';
 
   const SHOW_SKIPPED_LABEL = 'Show them';
+
+  const SUMMER_TIME_LABEL = 'EEST';
+  const WINTER_TIME_LABEL = 'EET';
+  const UNKNOWN_TIME_LABEL = 'EEST or EET';
 
   const TABLE_STYLE = `
     <style>
@@ -51,9 +56,11 @@
   const body = document.getElementsByTagName('body')[0];
   const { rows, skipped } = parseLog(body.innerText);
 
-  rows.sort(compareDates);
+  const sortedRows = rows.map(withRepeatedHour).sort(compareRows);
 
-  body.innerHTML = renderTable(rows, skipped);
+  labelRepeatedHours(sortedRows);
+
+  body.innerHTML = renderTable(sortedRows, skipped);
 
   // An entry starts at a line that begins with a timestamp, and nearly every entry is that one line. Calls are
   // the exception: the device breaks them after "(call", so a line ending in "(call" takes the later line that
@@ -180,8 +187,10 @@ ${bodyRows}
   `;
   }
 
-  function renderRow({ date, text, phone }) {
-    return `<tr><td>${escapeHtml(date)}</td><td>${escapeHtml(text)}</td><td>${escapeHtml(phone)}</td></tr>`;
+  function renderRow({ date, zone, text, phone }) {
+    const shownDate = zone === '' ? date : `${date} ${zone}`;
+
+    return `<tr><td>${escapeHtml(shownDate)}</td><td>${escapeHtml(text)}</td><td>${escapeHtml(phone)}</td></tr>`;
   }
 
   function renderSkippedNotice(skipped) {
@@ -225,6 +234,77 @@ ${items}
   // time-zone conversion; treating it as UTC shifted every row by 2-3 hours.
   function formatDate(logDate) {
     return logDate.replace(/\./g, '-');
+  }
+
+  // Under the EU summer-time rule (Directive 2000/84/EC) summer time ends at 01:00 UTC on the last Sunday of
+  // October: in Europe/Vilnius 04:00 EEST becomes 03:00 EET, so 03:00-03:59 happens twice that night. The log
+  // carries no offset, so inside that hour only the device's own order (newest first) tells which entry came
+  // first. `position` is the row's place in the raw log; `zone` is the label the hour may get.
+  function withRepeatedHour(row, position) {
+    return { ...row, position, repeatedHour: isRepeatedHour(row.date), zone: '' };
+  }
+
+  function isRepeatedHour(date) {
+    const [year, month, day] = date.slice(0, 10).split('-').map(Number);
+
+    if (month !== 10 || day < 25 || date.slice(11, 13) !== '03') {
+      return false;
+    }
+
+    return new Date(Date.UTC(year, 9, day)).getUTCDay() === 0;
+  }
+
+  function compareRows(a, b) {
+    if (a.repeatedHour && b.repeatedHour && a.date.slice(0, 10) === b.date.slice(0, 10)) {
+      return b.position - a.position;
+    }
+
+    return compareDates(a, b);
+  }
+
+  // Sorting keeps each night's repeated hour together, oldest first.
+  function labelRepeatedHours(rows) {
+    let start = 0;
+
+    while (start < rows.length) {
+      if (!rows[start].repeatedHour) {
+        start++;
+
+        continue;
+      }
+
+      let end = start + 1;
+
+      while (end < rows.length && rows[end].repeatedHour && rows[end].date.slice(0, 10) === rows[start].date.slice(0, 10)) {
+        end++;
+      }
+
+      labelHour(rows.slice(start, end));
+
+      start = end;
+    }
+  }
+
+  // Where the clock goes back exactly once inside the hour, EEST ends there and EET begins. With no step back, or
+  // with several (the device sometimes writes neighbouring entries out of order), the log cannot tell them apart.
+  function labelHour(hourRows) {
+    const stepBacks = hourRows.map((row, index) => index).filter((index) => index > 0 && hourRows[index].date < hourRows[index - 1].date);
+
+    hourRows.forEach((row, index) => {
+      row.zone = timeLabel(stepBacks, index);
+    });
+  }
+
+  function timeLabel(stepBacks, index) {
+    if (stepBacks.length !== 1) {
+      return UNKNOWN_TIME_LABEL;
+    }
+
+    if (index < stepBacks[0]) {
+      return SUMMER_TIME_LABEL;
+    }
+
+    return WINTER_TIME_LABEL;
   }
 
   function compareDates(a, b) {

@@ -413,3 +413,128 @@ test('a page with no readable entry shows only the alert, with no unreadable-lin
     assert.doesNotMatch(html, /could not be read/);
   }
 });
+
+// One-line calls, written newest first as the device does.
+function callsAt(...stamps) {
+  return `${stamps.map((stamp, index) => `${stamp} Auth. failed user(call):+3700000000${index}`).join('\n')}\n`;
+}
+
+function datesOf(rawLog) {
+  return formatLog(rawLog).map(([date]) => date);
+}
+
+test('orders the hour repeated in autumn by the device order and marks it EEST then EET (RULE-001)', () => {
+  assert.deepEqual(datesOf(callsAt(
+    '2026.10.25 04:10:00',
+    '2026.10.25 03:50:00',
+    '2026.10.25 03:20:00',
+    '2026.10.25 03:45:00',
+    '2026.10.25 03:10:00',
+    '2026.10.25 02:50:00'
+  )), [
+    '2026-10-25 02:50:00',
+    '2026-10-25 03:10:00 EEST',
+    '2026-10-25 03:45:00 EEST',
+    '2026-10-25 03:20:00 EET',
+    '2026-10-25 03:50:00 EET',
+    '2026-10-25 04:10:00'
+  ]);
+});
+
+test('marks the repeated hour EEST or EET when the log shows only one pass of it (RULE-001)', () => {
+  assert.deepEqual(datesOf(callsAt(
+    '2026.10.25 04:10:00',
+    '2026.10.25 03:40:00',
+    '2026.10.25 03:20:00',
+    '2026.10.25 02:50:00'
+  )), [
+    '2026-10-25 02:50:00',
+    '2026-10-25 03:20:00 EEST or EET',
+    '2026-10-25 03:40:00 EEST or EET',
+    '2026-10-25 04:10:00'
+  ]);
+});
+
+test('finds the repeated hour on the last Sunday of October of any year, and only there (RULE-001)', () => {
+  assert.deepEqual(datesOf(callsAt(
+    '2027.10.31 03:30:00',
+    '2027.10.31 03:40:00',
+    '2027.10.24 03:50:00',
+    '2027.10.24 03:20:00',
+    '2026.10.18 03:45:00',
+    '2026.10.18 03:15:00'
+  )), [
+    '2026-10-18 03:15:00',
+    '2026-10-18 03:45:00',
+    '2027-10-24 03:20:00',
+    '2027-10-24 03:50:00',
+    '2027-10-31 03:40:00 EEST',
+    '2027-10-31 03:30:00 EET'
+  ]);
+});
+
+test('says EEST or EET when the clock goes back more than once inside the repeated hour (RULE-001)', () => {
+  assert.deepEqual(datesOf(callsAt(
+    '2026.10.25 03:50:00',
+    '2026.10.25 03:20:00',
+    '2026.10.25 03:45:00',
+    '2026.10.25 03:15:00',
+    '2026.10.25 03:40:00'
+  )), [
+    '2026-10-25 03:40:00 EEST or EET',
+    '2026-10-25 03:15:00 EEST or EET',
+    '2026-10-25 03:45:00 EEST or EET',
+    '2026-10-25 03:20:00 EEST or EET',
+    '2026-10-25 03:50:00 EEST or EET'
+  ]);
+});
+
+test('labels each night\'s repeated hour on its own, and only on the last Sunday (RULE-001)', () => {
+  assert.deepEqual(datesOf(callsAt(
+    '2026.10.26 03:10:00',
+    '2026.10.25 03:30:00',
+    '2026.10.25 03:40:00',
+    '2025.10.26 03:25:00',
+    '2025.10.26 03:20:00'
+  )), [
+    '2025-10-26 03:20:00 EEST or EET',
+    '2025-10-26 03:25:00 EEST or EET',
+    '2026-10-25 03:40:00 EEST',
+    '2026-10-25 03:30:00 EET',
+    '2026-10-26 03:10:00'
+  ]);
+});
+
+test('two entries at the same time are no step back, and W: events in the hour are labelled too (RULE-001, RULE-008)', () => {
+  assert.deepEqual(formatLog([
+    '2026.10.25 03:30:00 Auth. failed user(call):+37000000001',
+    '2026.10.25 03:30:00 W: Power restored',
+    ''
+  ].join('\n')), [
+    ['2026-10-25 03:30:00 EEST or EET', 'Power restored', ''],
+    ['2026-10-25 03:30:00 EEST or EET', 'Auth. failed user(call)', '+37000000001']
+  ]);
+});
+
+test('keeps the install and update header, and does not run inside frames (RULE-011, RULE-015)', () => {
+  const script = fs.readFileSync(SCRIPT_PATH, 'utf8');
+  const header = script.split('// ==/UserScript==')[0];
+
+  assert.ok(script.startsWith('// ==UserScript==\n'), 'the header does not open the file');
+
+  assert.equal(script.split('\n// ==/UserScript==\n').length, 2, 'the header must close exactly once');
+
+  for (const line of [
+    '// @version      0.0.9',
+    '// @name         Format eldesalarm log',
+    '// @namespace    https://github.com/pirminis/format-eldesalarm-log',
+    '// @match        https://gates.eldesalarms.com/en/gatesconfig/settings/getlog/ajax/*/device_id/*/filename/*_device.log/view/*.html',
+    '// @updateURL    https://github.com/pirminis/format-eldesalarm-log/raw/master/format-eldesalarm-log.user.js',
+    '// @downloadURL  https://github.com/pirminis/format-eldesalarm-log/raw/master/format-eldesalarm-log.user.js',
+    '// @noframes'
+  ]) {
+    assert.ok(header.split('\n').includes(line), `header is missing: ${line}`);
+  }
+
+  assert.doesNotMatch(header, /@grant/);
+});
