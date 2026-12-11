@@ -104,10 +104,12 @@ Entry criteria:
   Note: recorded 2026-12-11 with Node v23.7.0; see `baseline/README.md`.
 - [x] Section 7 says what the page shows when no entry is recognized (RULE-013)
 Exit criteria:
-- [ ] Both fixtures render the same rows as the golden rows, cell for cell
-- [ ] A test shows a user label `<img src=x onerror=alert(1)>` appears as literal text and creates no element
-- [ ] A test shows a page with no recognized entry behaves as section 7 decided
-- [ ] The table keeps the RULE-014 layout: header `Date (Europe/Vilnius) | Text | Phone number`, monospace font, 1px solid black borders, 3px 8px padding
+- [x] Both fixtures render the same rows as the golden rows, cell for cell
+  Note: module and end-to-end tests, and `compare.py` cases C01 and C02 `same` (`EQUIVALENCE.json`), 2026-12-11.
+- [x] A test shows a user label `<img src=x onerror=alert(1)>` appears as literal text and creates no element
+- [x] A test shows a page with no recognized entry behaves as section 7 decided
+  Note: shows only the solid red alert, canvas variant 1, picked by the owner.
+- [x] The table keeps the RULE-014 layout: header `Date (Europe/Vilnius) | Text | Phone number`, monospace font, 1px solid black borders, 3px 8px padding
 - [ ] `format-eldesalarm-log.user.js` on `master` has the new rendering and an `@version` above 0.0.6, merged by the owner
 - [ ] The owner opened a real log page with the new version and saw the full table
 

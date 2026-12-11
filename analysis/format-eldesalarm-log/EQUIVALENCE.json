@@ -1,0 +1,128 @@
+{
+  "system": "format-eldesalarm-log",
+  "generated": "2026-12-11T18:22:18Z",
+  "legacy": {
+    "label": "userscript 0.0.6 (origin/master bea432c), Node v26.15.0 with a fake document",
+    "command": "node analysis/format-eldesalarm-log/equivalence/run_equivalence.js"
+  },
+  "new": {
+    "label": "userscript 0.0.7 (Phase 1: render.js), Node v26.15.0 with a fake document",
+    "command": "node analysis/format-eldesalarm-log/equivalence/run_equivalence.js"
+  },
+  "selfCheck": {
+    "passed": true,
+    "detail": "each legacy output was compared with a copy changed by one byte and reported as different"
+  },
+  "totals": {
+    "cases": 4,
+    "executed": 4,
+    "same": 2,
+    "differs": 0,
+    "differsApproved": 2,
+    "missing": 0
+  },
+  "cases": [
+    {
+      "id": "C01",
+      "title": "Real gate log, 1,400 entries: table rows",
+      "verdict": "same",
+      "reason": "Identical, 108288 bytes.",
+      "legacyPath": "equivalence/legacy/gate.rows.json",
+      "newPath": "equivalence/new/gate.rows.json",
+      "legacySha256": "7eb547758586cdf6941ffa6c6609634f9956f57fe34081d302cb5021112273cf",
+      "newSha256": "7eb547758586cdf6941ffa6c6609634f9956f57fe34081d302cb5021112273cf",
+      "masked": [],
+      "approvedDifference": "",
+      "note": "",
+      "bytes": {
+        "legacy": 108288,
+        "new": 108288
+      },
+      "maskedBytes": {
+        "legacy": 0,
+        "new": 0
+      },
+      "empty": false
+    },
+    {
+      "id": "C02",
+      "title": "Real gate log with foreign numbers, 2,957 entries: table rows",
+      "verdict": "same",
+      "reason": "Identical, 228709 bytes.",
+      "legacyPath": "equivalence/legacy/gate-large.rows.json",
+      "newPath": "equivalence/new/gate-large.rows.json",
+      "legacySha256": "7f0af37d7c28145430039b7a6060b4232f401910f9deab160260c9f4a1a3c55c",
+      "newSha256": "7f0af37d7c28145430039b7a6060b4232f401910f9deab160260c9f4a1a3c55c",
+      "masked": [],
+      "approvedDifference": "",
+      "note": "",
+      "bytes": {
+        "legacy": 228709,
+        "new": 228709
+      },
+      "maskedBytes": {
+        "legacy": 0,
+        "new": 0
+      },
+      "empty": false
+    },
+    {
+      "id": "C03",
+      "title": "Page with no log entry: whole page",
+      "verdict": "differs-approved",
+      "reason": "The outputs first differ at line 2, byte 3. A person approved this difference: RULE-013 marked wrong in review; owner's decision 2026-12-11: \"it should say what's the problem only\", built as canvas variant 1 (solid red alert) picked by the owner. The old output was an empty tabl",
+      "legacyPath": "equivalence/legacy/no-entries.html",
+      "newPath": "equivalence/new/no-entries.html",
+      "legacySha256": "dc78cba7ad219484f0321e5a15079b0c570cfa4984210f5f2c5a9b6ced6e7f8e",
+      "newSha256": "4d0e65d758f36fa472762feabe511372f2e1d2162f83d08b14f72dfb69b4be15",
+      "masked": [],
+      "approvedDifference": "RULE-013 marked wrong in review; owner's decision 2026-12-11: \"it should say what's the problem only\", built as canvas variant 1 (solid red alert) picked by the owner. The old output was an empty table.",
+      "note": "",
+      "bytes": {
+        "legacy": 423,
+        "new": 775
+      },
+      "maskedBytes": {
+        "legacy": 0,
+        "new": 0
+      },
+      "empty": false,
+      "firstDiff": {
+        "offset": 3,
+        "line": 2,
+        "legacy": "\\n    <style>\\n      table {\\n  ",
+        "new": "\\n  <div role=\"alert\" style=\"dis",
+        "at": 4
+      }
+    },
+    {
+      "id": "C04",
+      "title": "User label containing markup: whole page",
+      "verdict": "differs-approved",
+      "reason": "The outputs first differ at line 2, byte 3. A person approved this difference: RULE-013 marked wrong in review (stored XSS): the owner chose to fix it in Phase 1 (\"Phase 1 carries it\", 2026-12-11). The old output inserted the label as live markup; the new one shows it as text.",
+      "legacyPath": "equivalence/legacy/markup-label.html",
+      "newPath": "equivalence/new/markup-label.html",
+      "legacySha256": "257990db26e69c7e0a2da03cda09157bd260b2a6836544e6c7b8bf38bb3041cc",
+      "newSha256": "45cc5f82a015b5a9c977521955b622c7653920fc2fd912b872d1014833d1cd53",
+      "masked": [],
+      "approvedDifference": "RULE-013 marked wrong in review (stored XSS): the owner chose to fix it in Phase 1 (\"Phase 1 carries it\", 2026-12-11). The old output inserted the label as live markup; the new one shows it as text.",
+      "note": "",
+      "bytes": {
+        "legacy": 588,
+        "new": 463
+      },
+      "maskedBytes": {
+        "legacy": 0,
+        "new": 0
+      },
+      "empty": false,
+      "firstDiff": {
+        "offset": 3,
+        "line": 2,
+        "legacy": "\\n    <style>\\n      table {\\n  ",
+        "new": "\\n  <style>\\n    table {\\n      ",
+        "at": 4
+      }
+    }
+  ]
+}

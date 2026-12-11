@@ -1,0 +1,39 @@
+{
+  "system": "format-eldesalarm-log",
+  "legacy": {
+    "label": "userscript 0.0.6 (origin/master bea432c), Node v26.15.0 with a fake document",
+    "command": "node analysis/format-eldesalarm-log/equivalence/run_equivalence.js"
+  },
+  "new": {
+    "label": "userscript 0.0.7 (Phase 1: render.js), Node v26.15.0 with a fake document",
+    "command": "node analysis/format-eldesalarm-log/equivalence/run_equivalence.js"
+  },
+  "cases": [
+    {
+      "id": "C01",
+      "title": "Real gate log, 1,400 entries: table rows",
+      "legacy": "legacy/gate.rows.json",
+      "new": "new/gate.rows.json"
+    },
+    {
+      "id": "C02",
+      "title": "Real gate log with foreign numbers, 2,957 entries: table rows",
+      "legacy": "legacy/gate-large.rows.json",
+      "new": "new/gate-large.rows.json"
+    },
+    {
+      "id": "C03",
+      "title": "Page with no log entry: whole page",
+      "legacy": "legacy/no-entries.html",
+      "new": "new/no-entries.html",
+      "approvedDifference": "RULE-013 marked wrong in review; owner's decision 2026-12-11: \"it should say what's the problem only\", built as canvas variant 1 (solid red alert) picked by the owner. The old output was an empty table."
+    },
+    {
+      "id": "C04",
+      "title": "User label containing markup: whole page",
+      "legacy": "legacy/markup-label.html",
+      "new": "new/markup-label.html",
+      "approvedDifference": "RULE-013 marked wrong in review (stored XSS): the owner chose to fix it in Phase 1 (\"Phase 1 carries it\", 2026-12-11). The old output inserted the label as live markup; the new one shows it as text."
+    }
+  ]
+}
