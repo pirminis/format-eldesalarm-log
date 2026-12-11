@@ -1,0 +1,21 @@
+{
+  "system": "format-eldesalarm-log",
+  "version": 1,
+  "reviews": {
+    "RULE-001": { "verdict": "wrong", "at": "2026-12-11T19:06:46+02:00", "title": "Report rows are ordered oldest first by log timestamp" },
+    "RULE-002": { "verdict": "confirmed", "at": "2026-12-11T19:06:46+02:00", "title": "\"User added\" warning becomes an 'Added user' row" },
+    "RULE-003": { "verdict": "confirmed", "at": "2026-12-11T19:06:46+02:00", "title": "Show log timestamps in device local time without time-zone conversion" },
+    "RULE-004": { "verdict": "discuss", "at": "2026-12-11T19:06:46+02:00", "title": "Raw log lines are grouped into entries of two lines, except warnings and failed authorizations" },
+    "RULE-005": { "verdict": "confirmed", "at": "2026-12-11T19:06:46+02:00", "title": "Gate call entries become table rows" },
+    "RULE-006": { "verdict": "confirmed", "at": "2026-12-11T19:06:46+02:00", "title": "An entry is reported only if it has a full device timestamp and ends exactly in a '+digits' phone number" },
+    "RULE-007": { "verdict": "wrong", "at": "2026-12-11T19:06:46+02:00", "title": "Log lines must reach the parser with LF line endings" },
+    "RULE-008": { "verdict": "discuss", "at": "2026-12-11T19:06:46+02:00", "title": "Adding a user is the only user change reported", "note": "not sure. i think we log removals" },
+    "RULE-009": { "verdict": "wrong", "at": "2026-12-11T19:06:46+02:00", "title": "Line-pairing phase is set by the first line and never resynchronised" },
+    "RULE-010": { "verdict": "confirmed", "at": "2026-12-11T19:06:46+02:00", "title": "Denied gate calls appear in the report, marked only by their text" },
+    "RULE-011": { "verdict": "confirmed", "at": "2026-12-11T19:06:46+02:00", "title": "Installed copies update only from the master-branch file when its version number rises" },
+    "RULE-012": { "verdict": "wrong", "at": "2026-12-11T19:06:46+02:00", "title": "Which log events appear in the access report" },
+    "RULE-013": { "verdict": "wrong", "at": "2026-12-11T19:11:15+02:00", "title": "Formatted table replaces the whole page and shows log text verbatim" },
+    "RULE-014": { "verdict": "confirmed", "at": "2026-12-11T19:11:15+02:00", "title": "Replace the log page with a three-column table" },
+    "RULE-015": { "verdict": "confirmed", "at": "2026-12-11T19:11:15+02:00", "title": "The formatter runs only on the Eldes gates device-log view page" }
+  }
+}
