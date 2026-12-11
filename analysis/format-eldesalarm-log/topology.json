@@ -14,10 +14,10 @@
       "id": "job:tampermonkey",
       "name": "Tampermonkey",
       "kind": "job",
-      "description": "The Tampermonkey node is the browser add-on setup that lets a gate administrator view the Eldes gate controller's raw log page as a sorted table, the script being named \"Format eldesalarm log\". It reads the Metadata block (mod:metadata) and the GitHub raw file on master (ds:github-raw). It dispatches to the Script entry (IIFE) (mod:script). The packet does not say what calls it, so that is unknown."
+      "description": "The Tampermonkey node is the browser add-on setup that lets a gate administrator view the Eldes gate controller's raw log page as a sorted table, the script being named \"Format eldesalarm log\". It reads the Metadata block (metadata) and the GitHub raw file on master (ds:github-raw). It dispatches to the Script entry (IIFE) (script). The packet does not say what calls it, so that is unknown."
      },
      {
-      "id": "mod:metadata",
+      "id": "metadata",
       "name": "Metadata block",
       "kind": "module",
       "language": "javascript",
@@ -39,17 +39,17 @@
     "kind": "domain",
     "children": [
      {
-      "id": "mod:script",
+      "id": "script",
       "name": "Script entry (IIFE)",
       "kind": "module",
       "language": "javascript",
       "loc": 3,
       "file": "format-eldesalarm-log.user.js",
       "lines": "format-eldesalarm-log.user.js:12-116",
-      "description": "The Script entry (IIFE) is where the system starts: it turns an Eldes gate controller's raw log page into a sorted table for a gate administrator. It runs in five stages, from Bootstrap and input through Line joining, Entry parsing, Sorting and Rendering. It calls Bootstrap and input (mod:bootstrap). Tampermonkey (job:tampermonkey) and node --test (job:node-test) both dispatch it. The packet shows no reads or writes, so nothing more is stated."
+      "description": "The Script entry (IIFE) is where the system starts: it turns an Eldes gate controller's raw log page into a sorted table for a gate administrator. It runs in five stages, from Bootstrap and input through Line joining, Entry parsing, Sorting and Rendering. It calls Bootstrap and input (bootstrap). Tampermonkey (job:tampermonkey) and node --test (job:node-test) both dispatch it. The packet shows no reads or writes, so nothing more is stated."
      },
      {
-      "id": "mod:bootstrap",
+      "id": "bootstrap",
       "name": "Bootstrap and input",
       "kind": "module",
       "language": "javascript",
@@ -58,40 +58,40 @@
       "description": "The Bootstrap and input node is the starting step that takes a gate controller's raw log page and prepares it for the sorted table a gate administrator sees. It reads the Log view page and calls Line joining, Entry parsing and Rendering. Script entry (IIFE) calls it. The packet shows only 11 lines of setup, such as patterns and line lists, so it supports nothing more."
      },
      {
-      "id": "mod:join",
+      "id": "join",
       "name": "Line joining",
       "kind": "module",
       "language": "javascript",
       "loc": 12,
       "lines": "format-eldesalarm-log.user.js:28-42",
-      "description": "The Line joining node, \"mod:join\", helps turn an Eldes gate controller's raw log page into a sorted table for a gate administrator. It glues together pairs of neighbouring log lines, so each entry becomes one complete line. Bootstrap and input (mod:bootstrap) calls it, and it calls Entry parsing (mod:parse). The packet shows its code at lines 28-42 and does not list any files it reads or writes, so that part is unknown."
+      "description": "The Line joining node, \"join\", helps turn an Eldes gate controller's raw log page into a sorted table for a gate administrator. It glues together pairs of neighbouring log lines, so each entry becomes one complete line. Bootstrap and input (bootstrap) calls it, and it calls Entry parsing (parse). The packet shows its code at lines 28-42 and does not list any files it reads or writes, so that part is unknown."
      },
      {
-      "id": "mod:parse",
+      "id": "parse",
       "name": "Entry parsing",
       "kind": "module",
       "language": "javascript",
       "loc": 14,
       "lines": "format-eldesalarm-log.user.js:44-57, 101-103",
-      "description": "The Entry parsing node turns each cleaned log line from an Eldes gate controller into a small record with a date, text and phone, so a gate administrator can later see a sorted table. It handles call entries and \"Added user\" entries, and it rewrites dates using formatDate. It is called by Bootstrap and input (mod:bootstrap) and by Line joining (mod:join), and it calls Sorting (mod:sort). The packet lists no data stores."
+      "description": "The Entry parsing node turns each cleaned log line from an Eldes gate controller into a small record with a date, text and phone, so a gate administrator can later see a sorted table. It handles call entries and \"Added user\" entries, and it rewrites dates using formatDate. It is called by Bootstrap and input (bootstrap) and by Line joining (join), and it calls Sorting (sort). The packet lists no data stores."
      },
      {
-      "id": "mod:sort",
+      "id": "sort",
       "name": "Sorting",
       "kind": "module",
       "language": "javascript",
       "loc": 10,
       "lines": "format-eldesalarm-log.user.js:59, 105-115",
-      "description": "The Sorting node (mod:sort) puts the gate controller's log entries in date order so the gate administrator sees a sorted table. It is called by Entry parsing (mod:parse), which hands it the parsed lines. It then calls Rendering (mod:render), which shows the result. The packet shows it compares each entry's date and returns -1, 1 or 0. The packet is thin, so it says nothing about what is read or written elsewhere."
+      "description": "The Sorting node (sort) puts the gate controller's log entries in date order so the gate administrator sees a sorted table. It is called by Entry parsing (parse), which hands it the parsed lines. It then calls Rendering (render), which shows the result. The packet shows it compares each entry's date and returns -1, 1 or 0. The packet is thin, so it says nothing about what is read or written elsewhere."
      },
      {
-      "id": "mod:render",
+      "id": "render",
       "name": "Rendering",
       "kind": "module",
       "language": "javascript",
       "loc": 34,
       "lines": "format-eldesalarm-log.user.js:60-97",
-      "description": "The Rendering module turns the sorted log lines into a styled table for a gate administrator. It shows Date (Europe/Vilnius), Text and Phone number columns, then places the table into the page body. Bootstrap and input (mod:bootstrap) and Sorting (mod:sort) both call it. It writes its output to the Log view page (screen:getlog). The packet lists no other connections."
+      "description": "The Rendering module turns the sorted log lines into a styled table for a gate administrator. It shows Date (Europe/Vilnius), Text and Phone number columns, then places the table into the page body. Bootstrap and input (bootstrap) and Sorting (sort) both call it. It writes its output to the Log view page (screen:getlog). The packet lists no other connections."
      }
     ]
    },
@@ -104,7 +104,7 @@
       "id": "screen:getlog",
       "name": "Log view page",
       "kind": "screen",
-      "description": "The Log view page, called screen:getlog, is where an Eldes gate controller's raw log is shown to a gate administrator, and the system's job is to turn that raw text into a sorted table there. This page does not build the table itself. Bootstrap and input (mod:bootstrap) reads its text, and Rendering (mod:render) writes the finished table back into it, replacing what was there. The packet is thin: it lists no other connections, so nothing more is claimed."
+      "description": "The Log view page, called screen:getlog, is where an Eldes gate controller's raw log is shown to a gate administrator, and the system's job is to turn that raw text into a sorted table there. This page does not build the table itself. Bootstrap and input (bootstrap) reads its text, and Rendering (render) writes the finished table back into it, replacing what was there. The packet is thin: it lists no other connections, so nothing more is claimed."
      }
     ]
    },
@@ -118,7 +118,7 @@
       "name": "node --test",
       "kind": "job",
       "file": "test/format-eldesalarm-log.test.js",
-      "description": "The job:node-test node runs the project's automated test, started with node --test, in test/format-eldesalarm-log.test.js. It checks that a raw gate log page becomes a table sorted oldest first, which a gate administrator relies on. It is an entry point and is called by nothing. Its one connection is dispatch -> Script entry (IIFE) (mod:script), meaning it runs that script. The packet shows no other reads or writes."
+      "description": "The job:node-test node runs the project's automated test, started with node --test, in test/format-eldesalarm-log.test.js. It checks that a raw gate log page becomes a table sorted oldest first, which a gate administrator relies on. It is an entry point and is called by nothing. Its one connection is dispatch -> Script entry (IIFE) (script), meaning it runs that script. The packet shows no other reads or writes."
      },
      {
       "id": "ds:fixture",
@@ -133,58 +133,58 @@
  },
  "edges": [
   {
-   "source": "mod:bootstrap",
-   "target": "mod:join",
+   "source": "bootstrap",
+   "target": "join",
    "kind": "call"
   },
   {
-   "source": "mod:bootstrap",
-   "target": "mod:parse",
+   "source": "bootstrap",
+   "target": "parse",
    "kind": "call"
   },
   {
-   "source": "mod:join",
-   "target": "mod:parse",
+   "source": "join",
+   "target": "parse",
    "kind": "call"
   },
   {
-   "source": "mod:parse",
-   "target": "mod:sort",
+   "source": "parse",
+   "target": "sort",
    "kind": "call"
   },
   {
-   "source": "mod:bootstrap",
-   "target": "mod:render",
+   "source": "bootstrap",
+   "target": "render",
    "kind": "call"
   },
   {
-   "source": "mod:sort",
-   "target": "mod:render",
+   "source": "sort",
+   "target": "render",
    "kind": "call"
   },
   {
-   "source": "mod:bootstrap",
+   "source": "bootstrap",
    "target": "screen:getlog",
    "kind": "read"
   },
   {
-   "source": "mod:render",
+   "source": "render",
    "target": "screen:getlog",
    "kind": "write"
   },
   {
-   "source": "mod:script",
-   "target": "mod:bootstrap",
+   "source": "script",
+   "target": "bootstrap",
    "kind": "call"
   },
   {
    "source": "job:tampermonkey",
-   "target": "mod:metadata",
+   "target": "metadata",
    "kind": "read"
   },
   {
    "source": "job:tampermonkey",
-   "target": "mod:script",
+   "target": "script",
    "kind": "dispatch"
   },
   {
@@ -194,12 +194,12 @@
   },
   {
    "source": "job:node-test",
-   "target": "mod:script",
+   "target": "script",
    "kind": "dispatch"
   }
  ],
  "entryPoints": [
-  "mod:script",
+  "script",
   "job:node-test"
  ],
  "deadEnds": [],
@@ -227,39 +227,39 @@
      "label": "Tampermonkey recognizes the page and starts the script",
      "nodes": [
       "job:tampermonkey",
-      "mod:metadata",
-      "mod:script"
+      "metadata",
+      "script"
      ]
     },
     {
      "label": "Read the raw log text from the page",
      "nodes": [
-      "mod:bootstrap",
+      "bootstrap",
       "screen:getlog"
      ]
     },
     {
      "label": "Rejoin entries the page wrapped onto two lines",
      "nodes": [
-      "mod:join"
+      "join"
      ]
     },
     {
      "label": "Pick out date, event and phone from each entry",
      "nodes": [
-      "mod:parse"
+      "parse"
      ]
     },
     {
      "label": "Put the entries in time order",
      "nodes": [
-      "mod:sort"
+      "sort"
      ]
     },
     {
      "label": "Replace the page with the table",
      "nodes": [
-      "mod:render",
+      "render",
       "screen:getlog"
      ]
     }
@@ -273,26 +273,26 @@
     {
      "label": "Keep one-line 'Auth. failed' and 'W:' entries whole",
      "nodes": [
-      "mod:join"
+      "join"
      ]
     },
     {
      "label": "Read a refused call like any other call",
      "nodes": [
-      "mod:parse"
+      "parse"
      ]
     },
     {
      "label": "Turn 'W: User ... added' into an 'Added user' row",
      "nodes": [
-      "mod:parse"
+      "parse"
      ]
     },
     {
      "label": "Show them in time order among the calls",
      "nodes": [
-      "mod:sort",
-      "mod:render"
+      "sort",
+      "render"
      ]
     }
    ]
@@ -306,7 +306,7 @@
      "label": "Tampermonkey checks the update address in the header",
      "nodes": [
       "job:tampermonkey",
-      "mod:metadata"
+      "metadata"
      ]
     },
     {
@@ -319,7 +319,7 @@
      "label": "It installs the new file and runs it on the next log page",
      "nodes": [
       "job:tampermonkey",
-      "mod:script"
+      "script"
      ]
     }
    ]

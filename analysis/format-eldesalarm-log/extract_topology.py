@@ -85,11 +85,11 @@ def stages(lines):
     format_date = find(lines, r"^\s*function formatDate\(", render_end)
     compare = find(lines, r"^\s*function compareDates\(", render_end)
     return {
-        "mod:bootstrap": ("Bootstrap and input", [(iife + 2, join_start - 1)]),  # iife + 1 is 'use strict'
-        "mod:join": ("Line joining", [(join_start, join_end)]),
-        "mod:parse": ("Entry parsing", [(parse_start, parse_end), (format_date, block_end(lines, format_date))]),
-        "mod:sort": ("Sorting", [(sort_line, sort_line), (compare, block_end(lines, compare))]),
-        "mod:render": ("Rendering", [(sort_line + 1, render_end)]),
+        "bootstrap": ("Bootstrap and input", [(iife + 2, join_start - 1)]),  # iife + 1 is 'use strict'
+        "join": ("Line joining", [(join_start, join_end)]),
+        "parse": ("Entry parsing", [(parse_start, parse_end), (format_date, block_end(lines, format_date))]),
+        "sort": ("Sorting", [(sort_line, sort_line), (compare, block_end(lines, compare))]),
+        "render": ("Rendering", [(sort_line + 1, render_end)]),
     }, (iife, iife_end)
 
 
@@ -142,7 +142,7 @@ def main():
     (meta_first, meta_last), keys = metadata(lines)
     stage_map, (iife, iife_end) = stages(lines)
     order = list(stage_map)
-    variables = shared_variables(lines, stage_map["mod:bootstrap"][1])
+    variables = shared_variables(lines, stage_map["bootstrap"][1])
 
     edges, notes = [], []
 
@@ -151,7 +151,7 @@ def main():
             edges.append({"source": source, "target": target, "kind": kind})
 
     # Data flow between stages through the closure's shared variables.
-    last_writer = {name: "mod:bootstrap" for name, has_value in variables.items() if has_value}
+    last_writer = {name: "bootstrap" for name, has_value in variables.items() if has_value}
     flow = []
     for stage in order[1:]:
         for name in variables:
@@ -170,16 +170,16 @@ def main():
         if ".innerHTML" in text:
             edge(stage, "screen:getlog", "write")
 
-    edge("mod:script", "mod:bootstrap", "call")
-    edge("job:tampermonkey", "mod:metadata", "read")
-    edge("job:tampermonkey", "mod:script", "dispatch")
+    edge("script", "bootstrap", "call")
+    edge("job:tampermonkey", "metadata", "read")
+    edge("job:tampermonkey", "script", "dispatch")
     if keys.get("updateURL") or keys.get("downloadURL"):
         edge("job:tampermonkey", "ds:github-raw", "read")
 
     test_text = "\n".join(test_lines)
     dynamic = len(re.findall(r"new Function\(", test_text))
     if dynamic and SCRIPT in test_text:
-        edge("job:node-test", "mod:script", "dispatch")
+        edge("job:node-test", "script", "dispatch")
     fixture_used = "fixtures" in test_text
 
     def stage_node(stage_id):
@@ -194,12 +194,12 @@ def main():
         "children": [
             {"id": "dom:delivery", "name": "Delivery", "kind": "domain", "children": [
                 {"id": "job:tampermonkey", "name": "Tampermonkey", "kind": "job"},
-                {"id": "mod:metadata", "name": "Metadata block", "kind": "module", "language": "javascript",
+                {"id": "metadata", "name": "Metadata block", "kind": "module", "language": "javascript",
                  "loc": meta_last - meta_first + 1, "lines": f"{SCRIPT}:{meta_first}-{meta_last}"},
                 {"id": "ds:github-raw", "name": "GitHub raw file on master", "kind": "datastore"},
             ]},
             {"id": "dom:runtime", "name": "Userscript run", "kind": "domain", "children": [
-                {"id": "mod:script", "name": "Script entry (IIFE)", "kind": "module", "language": "javascript",
+                {"id": "script", "name": "Script entry (IIFE)", "kind": "module", "language": "javascript",
                  "loc": code_loc(lines, [(iife, iife), (iife + 1, iife + 1), (iife_end, iife_end)]), "file": SCRIPT,
                  "lines": f"{SCRIPT}:{iife}-{iife_end}"},
             ] + [stage_node(stage) for stage in order]},
@@ -230,7 +230,7 @@ def main():
     if len(files) != len(set(files)):
         raise SystemExit("two leaves share a file")
 
-    entry_points = ["mod:script", "job:node-test"]
+    entry_points = ["script", "job:node-test"]
     inbound = {e["target"] for e in edges}
     dead_ends = [i for i, n in leaves.items() if n["kind"] == "module" and i not in inbound and i not in entry_points]
 
@@ -265,27 +265,27 @@ def main():
          "description": "An administrator opens a device's log page and sees who opened the gate, when, and from which phone, oldest first.",
          "steps": [
              {"label": "Open the log view page in the Eldes portal", "nodes": ["screen:getlog"]},
-             {"label": "Tampermonkey recognizes the page and starts the script", "nodes": ["job:tampermonkey", "mod:metadata", "mod:script"]},
-             {"label": "Read the raw log text from the page", "nodes": ["mod:bootstrap", "screen:getlog"]},
-             {"label": "Rejoin entries the page wrapped onto two lines", "nodes": ["mod:join"]},
-             {"label": "Pick out date, event and phone from each entry", "nodes": ["mod:parse"]},
-             {"label": "Put the entries in time order", "nodes": ["mod:sort"]},
-             {"label": "Replace the page with the table", "nodes": ["mod:render", "screen:getlog"]},
+             {"label": "Tampermonkey recognizes the page and starts the script", "nodes": ["job:tampermonkey", "metadata", "script"]},
+             {"label": "Read the raw log text from the page", "nodes": ["bootstrap", "screen:getlog"]},
+             {"label": "Rejoin entries the page wrapped onto two lines", "nodes": ["join"]},
+             {"label": "Pick out date, event and phone from each entry", "nodes": ["parse"]},
+             {"label": "Put the entries in time order", "nodes": ["sort"]},
+             {"label": "Replace the page with the table", "nodes": ["render", "screen:getlog"]},
          ]},
         {"name": "Spot failed calls and new users", "persona": "Gate administrator",
          "description": "An administrator checks the same table for calls the gate refused and for users that were added.",
          "steps": [
-             {"label": "Keep one-line 'Auth. failed' and 'W:' entries whole", "nodes": ["mod:join"]},
-             {"label": "Read a refused call like any other call", "nodes": ["mod:parse"]},
-             {"label": "Turn 'W: User ... added' into an 'Added user' row", "nodes": ["mod:parse"]},
-             {"label": "Show them in time order among the calls", "nodes": ["mod:sort", "mod:render"]},
+             {"label": "Keep one-line 'Auth. failed' and 'W:' entries whole", "nodes": ["join"]},
+             {"label": "Read a refused call like any other call", "nodes": ["parse"]},
+             {"label": "Turn 'W: User ... added' into an 'Added user' row", "nodes": ["parse"]},
+             {"label": "Show them in time order among the calls", "nodes": ["sort", "render"]},
          ]},
         {"name": "Get a new version of the script", "persona": "Gate administrator",
          "description": "An administrator who installed the script receives each fix without doing anything.",
          "steps": [
-             {"label": "Tampermonkey checks the update address in the header", "nodes": ["job:tampermonkey", "mod:metadata"]},
+             {"label": "Tampermonkey checks the update address in the header", "nodes": ["job:tampermonkey", "metadata"]},
              {"label": "It finds a higher @version in the raw file on master", "nodes": ["ds:github-raw"]},
-             {"label": "It installs the new file and runs it on the next log page", "nodes": ["job:tampermonkey", "mod:script"]},
+             {"label": "It installs the new file and runs it on the next log page", "nodes": ["job:tampermonkey", "script"]},
          ]},
     ]
 

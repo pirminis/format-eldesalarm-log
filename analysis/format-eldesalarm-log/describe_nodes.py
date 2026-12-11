@@ -86,11 +86,11 @@ def packet(node, topology, names):
     if node.get("lines"):
         sources.append((os.path.join(SOURCE, SCRIPT), ranges_of(node["lines"]), "its own code"))
     sources += EXTERNAL.get(node["id"], [])
-    if node["id"] == "mod:script":
+    if node["id"] == "script":
         sources = [(os.path.join(SOURCE, SCRIPT), [(12, 13), (116, 116)], "the function wrapper; the stages are the code in between")]
         parts.append("STAGES INSIDE IT, in order: " + ", ".join(
             names[n["id"]] for n in leaves(topology["root"]) if n["id"] in
-            ("mod:bootstrap", "mod:join", "mod:parse", "mod:sort", "mod:render")))
+            ("bootstrap", "join", "parse", "sort", "render")))
     if node["id"] == "ds:fixture":
         with open("test/fixtures/gate.log", encoding="latin-1") as handle:
             parts.append(f"FIXTURE SIZE {sum(1 for _ in handle)} lines")
