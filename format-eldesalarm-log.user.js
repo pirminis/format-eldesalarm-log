@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Format eldesalarm log
 // @namespace    https://github.com/pirminis/format-eldesalarm-log
-// @version      0.0.5
+// @version      0.0.6
 // @description  Automatically format and sort an eldesalarm log
 // @author       pirminis
 // @match        https://gates.eldesalarms.com/en/gatesconfig/settings/getlog/ajax/*/device_id/*/filename/*_device.log/view/*.html
@@ -45,14 +45,14 @@
     let match = normalizedLines[i].match(callPattern);
 
     if (match !== null) {
-      linesForSorting.push({ date: toLocalDate(match[1]), text: match[2], phone: match[3] });
+      linesForSorting.push({ date: formatDate(match[1]), text: match[2], phone: match[3] });
       continue;
     }
 
     match = normalizedLines[i].match(userAddedPattern);
 
     if (match !== null) {
-      linesForSorting.push({ date: toLocalDate(match[1]), text: `Added user "${match[2]}"`, phone: `+${match[3]}` });
+      linesForSorting.push({ date: formatDate(match[1]), text: `Added user "${match[2]}"`, phone: `+${match[3]}` });
     }
   }
 
@@ -96,8 +96,10 @@
 
   body.innerHTML = output;
 
-  function toLocalDate(utcDate) {
-    return (new Date(utcDate.replace(/\./g, '-') + ' UTC')).toLocaleString('lt-LT', { timeZone: 'Europe/Vilnius' });
+  // The device already logs in Europe/Vilnius time, so the date needs no
+  // time-zone conversion; treating it as UTC shifted every row by 2-3 hours.
+  function formatDate(logDate) {
+    return logDate.replace(/\./g, '-');
   }
 
   function compareDates(a, b) {
