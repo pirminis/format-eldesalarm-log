@@ -226,7 +226,8 @@ choice for Phase 1's plan, and it must not add a dependency to the userscript it
 - [ ] **2017-01-01 entry, blocks Phase 3.** `gate-large.log` has one entry dated 2017-01-01 00:01:41 among September 2026 entries, most likely a device clock reset. Today it sorts to the top. Keep that, keep it at its position in the raw log, or mark it?
 - [ ] **Metadata keys, blocks Phase 3.** Add `@noframes`, `@grant none` and `@run-at document-idle` (assessment security findings CWE-1021 and CWE-710)?
 - [ ] **Install path, blocks Phase 3.** Tampermonkey's changelog reportedly says Chrome 152+ no longer handles `.user.js` links (Tampermonkey now installs them "inline"), and that running userscripts needs a special extension permission. Not verified: check that installing from the README's raw link still works today, and update the README if not.
-- [ ] **Security fix first?** Run `/code-modernization:modernize-harden format-eldesalarm-log` to ship a minimal escaping patch to current users before Phase 1, or let Phase 1 carry the fix?
+- [x] **Security fix first?** Run `/code-modernization:modernize-harden format-eldesalarm-log` to ship a minimal escaping patch to current users before Phase 1, or let Phase 1 carry the fix?
+  Note: answered 2026-12-11: "Phase 1 carries it". No separate hotfix.
 - [x] **Node.js 26 LTS, blocks Phase 1.** Who installs it on this machine, and how (Homebrew or a version manager)?
   Note: answered 2026-12-11: installed with asdf (26.15.0) and pinned in `.tool-versions`.
 
