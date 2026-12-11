@@ -1,0 +1,15 @@
+flowchart TD
+  A[Administrator opens the log view page] --> B{URL matches @match?}
+  B -->|no| Z[Page stays as it is]
+  B -->|yes| C[Tampermonkey runs the script]
+  C --> D[Read body.innerText, split on newline]
+  D --> E[Join lines in pairs by odd/even index;<br/>lines with Auth. failed or W: stay single]
+  E --> F{Line matches callPattern?}
+  F -->|yes| G[Row: date, event text, phone]
+  F -->|no| H{Matches userAddedPattern?}
+  H -->|yes| I[Row: Added user, phone]
+  H -->|no| J[Dropped without notice]
+  G --> K[Sort rows by date string, oldest first]
+  I --> K
+  K --> L[Replace body.innerHTML with the table]
+  %% No telemetry: a userscript has no p50/p99 timings.

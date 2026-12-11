@@ -1,0 +1,28 @@
+graph TD
+  subgraph Delivery
+    TM[Tampermonkey]
+    META[Metadata block :1-10]
+  end
+  subgraph Run["Userscript run (one function)"]
+    SCRIPT[Script entry IIFE :12-116]
+    BOOT[Bootstrap and input :14-27]
+    JOIN[Line joining :28-42]
+    PARSE[Entry parsing :44-57, :101-103]
+    SORT[Sorting :59, :105-115]
+    RENDER[Rendering :60-97]
+  end
+  subgraph Tests
+    TEST[node --test]
+  end
+  TM -->|reads| META
+  TM -->|runs on matching pages| SCRIPT
+  TEST -->|runs the file via new Function| SCRIPT
+  SCRIPT --> BOOT
+  BOOT -->|lines, skipLineJoinPattern| JOIN
+  BOOT -->|callPattern, userAddedPattern| PARSE
+  JOIN -->|normalizedLines| PARSE
+  PARSE -->|linesForSorting| SORT
+  SORT -->|linesForSorting| RENDER
+  BOOT -->|body| RENDER
+  classDef entry fill:#cc785c,stroke:#cc785c,color:#ffffff
+  class SCRIPT,TEST entry

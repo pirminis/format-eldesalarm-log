@@ -1,0 +1,12 @@
+graph LR
+  BOOT[Bootstrap and input]
+  RENDER[Rendering]
+  TM[Tampermonkey]
+  TEST[node --test]
+  PAGE[(Log view page)]
+  RAW[(GitHub raw file on master)]
+  FIX[(Anonymized real log)]
+  PAGE -->|read: body.innerText| BOOT
+  RENDER ==>|write: body.innerHTML, unescaped| PAGE
+  RAW -->|read: updateURL / downloadURL| TM
+  FIX -.->|not read by any test yet| TEST

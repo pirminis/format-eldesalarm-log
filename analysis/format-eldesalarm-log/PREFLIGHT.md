@@ -1,8 +1,10 @@
 # Preflight: format-eldesalarm-log
 
-Date: 2026-12-11. `legacy/format-eldesalarm-log` is a link to
-`/Users/pirminis/www/format-eldesalarm-log/.claude/worktrees/code-modernization-d81df5`, this repository itself.
-Git ignores the link.
+Date: 2026-12-11. `legacy/format-eldesalarm-log` is a read-only copy of `origin/master` at `bea432c` (`@version`
+0.0.6, the code users get), made with `git archive` during `map` on 2026-12-11. Git ignores it. It first linked
+back to this repository, which put the plugin's own `analysis/` and `modernized/` files inside "the legacy system";
+the copy holds only the system's files. To refresh it, restore write access (`chmod -R u+w`), move the folder to the
+Trash, and extract `origin/master` again.
 
 ## Answers
 
@@ -39,9 +41,7 @@ Git ignores the link.
 
 ## Scope boundary (Check 6)
 
-Standalone repository: no parent repo, no manifests, no imports, nothing outside depends on it. One quirk: the link
-points at this repository, so the plugin's own `analysis/` folder (and later `modernized/`) shows up inside the linked
-source. Those folders are not part of the system.
+Standalone repository: no parent repo, no manifests, no imports, nothing outside depends on it.
 
 ## Checks
 
@@ -55,30 +55,16 @@ source. Those folders are not part of the system.
 | 4 | Source completeness | ✅ | No imports or includes, so nothing is missing. The userscript metadata block is the only deployment descriptor and is present. The input has no schema; the log format lives in the script's regexes. **Real sample added 2026-12-11:** `test/fixtures/gate.log`, one real gate log of 2,783 lines (2026-11-01 to 2026-12-11), anonymized. See "Real log fixture" below. The real page (`gates.eldesalarms.com`, behind a login) is still not in the tree. | — |
 | 5 | Optional context | ✅ | No telemetry (none expected for a userscript). Git history is real: 15 commits, 2022-09-20 to 2026-12-11. | — |
 | 6 | Scope boundary | ✅ | Standalone repository (see above). | — |
-| 7 | Source protected from edits | ⚠️ | No `Edit` deny rule in `.claude/settings.json` or `.claude/settings.local.json` (neither exists) or in `~/.claude/settings.json`. Managed (organization) settings were not read. | See below |
+| 7 | Source protected from edits | ⚠️ | No `Edit` deny rule in `.claude/settings.json` or `.claude/settings.local.json` (neither exists) or in `~/.claude/settings.json`. Managed (organization) settings were not read. Since `map`, the copy's files are read-only at the operating-system level. | See below |
 
 ### Check 7: protecting the source
 
-The usual rule is this, in the project's `.claude/settings.json`:
+Since `map` (2026-12-11), `legacy/format-eldesalarm-log` is a copy, not a link, and its files are read-only at the
+operating-system level (`chmod -R a-w`), so an edit there fails. To also stop Claude's file tools, add this to the
+project's `.claude/settings.json`:
 
 ```json
 { "permissions": { "deny": ["Edit(/legacy/**)"] } }
-```
-
-Because `legacy/format-eldesalarm-log` is a link, the rule must also cover the link's real target. Here that target is
-this whole repository, so a rule for it would also block `analysis/` and `modernized/`, where the commands write. A
-narrower rule covers just the real source files:
-
-```json
-{
-  "permissions": {
-    "deny": [
-      "Edit(/legacy/**)",
-      "Edit(/format-eldesalarm-log.user.js)",
-      "Edit(/test/**)"
-    ]
-  }
-}
 ```
 
 A permission rule covers Claude's file tools and the shell commands it recognizes (`sed`, `tee`, `> file`). It does

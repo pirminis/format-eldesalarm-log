@@ -29,9 +29,8 @@ Answers, word for word:
 - "Behavior matches exactly" and "Fix known bugs as we go" pull against each other. Working rule until someone says
   otherwise: output stays identical, except for bugs a person names as bugs. Each such fix is listed and approved one
   by one, and every other difference counts as a failure.
-- The code lives in this repository, so `legacy/format-eldesalarm-log` will be a link back to this folder. The
-  plugin's own `analysis/` and `modernized/` folders then show up inside the linked source. They are not part of the
-  system being analyzed.
+- The code lives in this repository. `legacy/format-eldesalarm-log` is a read-only copy of `origin/master`
+  (`bea432c`, v0.0.6), so the plugin's own `analysis/` and `modernized/` folders stay out of the legacy source.
 
 ## Target versions
 
