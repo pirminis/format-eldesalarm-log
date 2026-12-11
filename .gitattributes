@@ -1,0 +1,2 @@
+# Logs are byte-exact fixtures with the device's CRLF line endings: never convert them.
+test/fixtures/*.log -text

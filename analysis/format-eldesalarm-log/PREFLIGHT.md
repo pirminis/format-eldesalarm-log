@@ -52,7 +52,7 @@ source. Those folders are not part of the system.
 | 3a | Build definition | ✅ | No CI, no build system, no package manager. Nothing is built: Tampermonkey downloads the raw file from `master`. The test command is `node --test` (it finds `test/*.test.js` by itself). | — |
 | 3b | Smoke test | ✅ | Level 1: `node --check format-eldesalarm-log.user.js` passes. Level 2 (no build system, so the tests stand in): `node --test` gives 1 test, 1 pass. Note: `node --test test/` (a folder) fails on this Node; use `node --test` or the file path. | — |
 | 3c | Node version | ⚠️ | Node v23.7.0 here. Node 23 has been out of support since 2025-06-01; the newest LTS is Node 26, supported until 2029-04-30 (endoflife.date, checked 2026-12-11). Node runs only the test; the script itself runs in the browser. | Optional: install Node 26 LTS for the test runs |
-| 4 | Source completeness | ⚠️ | No imports or includes, so nothing is missing. The userscript metadata block is the only deployment descriptor and is present. **Gap:** the input has no schema and no real samples. The log format exists only as the regexes in the script and one 5-line sample in the test. The real page (`gates.eldesalarms.com`, behind a login) is not in the tree. | Before `verify`: save a few real logs, with names and phone numbers replaced, as test fixtures. Without them, "behavior matches exactly" can only be proven against invented input. |
+| 4 | Source completeness | ✅ | No imports or includes, so nothing is missing. The userscript metadata block is the only deployment descriptor and is present. The input has no schema; the log format lives in the script's regexes. **Real sample added 2026-12-11:** `test/fixtures/gate.log`, one real gate log of 2,783 lines (2026-11-01 to 2026-12-11), anonymized. See "Real log fixture" below. The real page (`gates.eldesalarms.com`, behind a login) is still not in the tree. | — |
 | 5 | Optional context | ✅ | No telemetry (none expected for a userscript). Git history is real: 15 commits, 2022-09-20 to 2026-12-11. | — |
 | 6 | Scope boundary | ✅ | Standalone repository (see above). | — |
 | 7 | Source protected from edits | ⚠️ | No `Edit` deny rule in `.claude/settings.json` or `.claude/settings.local.json` (neither exists) or in `~/.claude/settings.json`. Managed (organization) settings were not read. | See below |
@@ -85,6 +85,31 @@ A permission rule covers Claude's file tools and the shell commands it recognize
 not cover a script that opens the files itself. Only the operating system can fully guarantee this: a read-only mount,
 or a sandbox that blocks shell writes.
 
+## Real log fixture
+
+`test/fixtures/gate.log` is a real gate log with every phone number and user label replaced:
+
+- **Phone numbers:** 49 distinct numbers became `+3700000NNNN`, numbered in order of first appearance. `+370 0…` is
+  not a valid Lithuanian number, so no real person has one.
+- **User labels and names:** 44 distinct labels (building and flat codes, car plates, names) became random
+  look-alikes of the same shape: same length, letter case, digit positions and separators. The first character, the
+  category letter (`p`, `b`, ...), is kept. The two "W: User NAME [...] added" lines use the same mapping.
+- **Everything else is byte-for-byte the original:** timestamps, event text, line breaks (CRLF). The file is the same
+  size as the raw log. `.gitattributes` keeps Git from converting its line endings.
+- **Kept on purpose:** timestamps (they show when the gate was used) and the "added in NN" numbers.
+- **Not kept:** the raw file's name holds the device IMEI and an id. Neither appears in the fixture.
+
+How it was checked (2026-12-11): the original's size, layout and everything outside the replaced fields match. No
+real phone appears in any format, no real label appears as a field, no real label of 5+ characters, plate or name part
+appears anywhere, and every 7+ digit run is a fake phone. Running the userscript on the raw log and on the fixture
+gives the same 1,400 rows in the same order, with the same dates and text, and phones and labels that map one-to-one.
+
+Row kinds in the fixture: 1,282 "Opened by user:LABEL(callR:1)", 101 "Opened by user(callR:1)" with no label, 15
+"Auth. failed user(call)", 2 "Added user". No mapping from real to fake values was saved anywhere.
+
+Found while reading it: the raw file is named `…_gate.log`, but the script's `@match` only covers
+`…/filename/*_device.log/…`. Whether the gate log's view page matches is for `assess` to check.
+
 ## Verdicts
 
 | Command | Verdict | Why |
@@ -97,6 +122,6 @@ or a sandbox that blocks shell writes.
 
 ## Next step
 
-Nothing is red. The most useful fix before `verify`: real, anonymized log samples as test fixtures (Check 4).
+Nothing is red. The real, anonymized log sample that `verify` needs is in place (Check 4).
 
 Next: `/code-modernization:modernize-assess format-eldesalarm-log`
